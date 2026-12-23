@@ -7,5 +7,7 @@ doors-etiqueta
 doors-oh-my-bash
 doors-papeis-de-parede
 doors-plymouth
+# ª e º no teclado EUA internacional: Alt da direita + 9 e + 0, como no Mac
+doors-teclado
 # menu do GRUB (o sistema instalado usa o GRUB assinado, como no Mint)
 doors-grub-tema

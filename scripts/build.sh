@@ -174,6 +174,12 @@ sed -i -E \
   "${MENUS[@]}"
 # o isolinux (BIOS) não mostra UTF-8: os textos dele ficam sem acento
 sed -i -e 's/ã/a/g; s/ç/c/g; s/õ/o/g; s/ó/o/g; s/é/e/g; s/í/i/g; s/á/a/g' "$IMG"/isolinux/*.cfg
+# fundo do Doors no lugar do que tem o logo do Mint, e margem menor: com a do Mint os nomes, mais
+# compridos em português, saíam cortados
+cp "$R/config/boot/isolinux/splash.png" "$IMG/isolinux/splash.png"
+grep -q '^MENU MARGIN 15$' "$IMG/isolinux/live.cfg" || erro "o menu da BIOS (isolinux/live.cfg) mudou"
+sed -i 's/^MENU MARGIN 15$/MENU MARGIN 10\nMENU TABMSG Tecle [Tab] para editar as opcoes\nMENU AUTOBOOT Inicio automatico em # segundo{,s}.../' \
+  "$IMG/isolinux/live.cfg"
 if grep -HnE 'Linux Mint|username=mint' "${MENUS[@]}"; then erro "sobrou o nome do Mint no menu do pendrive"; fi
 grep -q 'username=doorsos' "${MENUS[@]}" || erro "o menu do pendrive não define o usuário doorsos"
 # tema do Doors no menu UEFI (o GRUB assinado já lê PNG e JPEG)
@@ -181,7 +187,8 @@ if [ -d "$CH/usr/share/grub/themes/doors" ]; then
   mkdir -p "$IMG/boot/grub/themes"; cp -r "$CH/usr/share/grub/themes/doors" "$IMG/boot/grub/themes/"
   cat > "$W/tema.cfg" <<'G'
 if [ -e /boot/grub/themes/doors/theme.txt ]; then
-  for f in /boot/grub/themes/doors/*.pf2; do loadfont $f; done
+  # com o Secure Boot o GRUB recusa as fontes ("prohibited by secure boot policy") e usa a embutida
+  if [ "$lockdown" != y ]; then for f in /boot/grub/themes/doors/*.pf2; do loadfont $f; done; fi
   insmod gfxterm
   insmod jpeg
   insmod png

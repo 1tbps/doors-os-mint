@@ -30,6 +30,16 @@ Sistema
 - O pendrive é achado pelo uuid= do menu, igual ao .disk/casper-uuid-generic: os dois ficam os do Mint.
 - Sessão padrão do Cinnamon: X11, como no Mint. Wayland disponível.
 
+Teclado e instalador (23/12/2026, pedidos do Fernando)
+- Dois teclados de fábrica: ABNT2 (primeiro) e EUA internacional com teclas mortas. Alt+Shift troca, como nas outras versões (no Cinnamon vai na opção xkb-options do doors-cinnamon-tema); Super+Espaço, do Mint, continua valendo.
+- Instalando em português do Brasil, o instalador não pergunta o teclado. Em outro idioma, pergunta.
+- ª e º no EUA internacional (23/12/2026, pedido do Fernando): Alt da direita + 9 e Alt da direita + 0, como no Mac, no lugar das aspas simples curvas. É o pacote doors-teclado, do doors-componentes, igual em todas as versões; ele refaz o ajuste a cada atualização do xkb-data.
+- ' + c dá ç nos dois teclados (arquivo XCompose do Doors). Conferido no Cinnamon, no EUA internacional, em programas GTK 3, GTK 4, Qt 6 e no Firefox.
+- Tela "Programas opcionais" no instalador, entre as opções avançadas e o resumo, com as mesmas escolhas do Calamares das outras versões. Sem internet, o que ficou de fora é lembrado no primeiro login.
+- Idioma português e fuso de São Paulo já escolhidos, mesmo sem o serviço de localização. A zram não aparece na lista de discos.
+- As mudanças no instalador ficam no hook 0870 e no doors_instalador.py. Cada troca confere o texto original do Mint: se o instalador mudar, a montagem para e avisa.
+- Menu do pendrive em BIOS com o fundo do Doors (config/boot/isolinux) e margem menor, para os textos em português não saírem cortados.
+
 Visual (23/12/2026; pacote doors-cinnamon-tema, do doors-componentes)
 - Dois temas, como nas outras versões: Doors Escuro (padrão, fundo #0f1b2d, como no Pop) e Doors Claro, os dois com o azul do Doors. Aparecem em Configurações > Temas, no estilo "Doors". Os temas do Mint continuam lá.
 - Os temas são feitos no computador a partir dos Mint-Y instalados, trocando só as cores, e refeitos quando o mint-themes é atualizado: assim acompanham as mudanças do Cinnamon.
@@ -41,7 +51,7 @@ Visual (23/12/2026; pacote doors-cinnamon-tema, do doors-componentes)
 - Sorteio dos papéis de parede, como no Ubuntu e no Debian: um diferente a cada vez que liga pelo pendrive, e em ordem sorteada na apresentação do instalador (hook 0860). A apresentação depende de toda imagem ter o mesmo nome, 5120x2880.jpg (a resolução real; padrão pedido pelo Fernando em 23/12/2026).
 - Instalador do Mint com a porta do Doors, as cores do Doors e a primeira tela em português (no Mint ela é sempre em inglês).
 - Computador, pasta pessoal e lixeira na área de trabalho.
+- Etiqueta no papel de parede: a mesma do COSMIC (conky), agora também no X11. Entra pelos "Programas opcionais".
 
 A conferir
-- Etiqueta no papel de parede do Cinnamon: o conky do Doors está configurado só para Wayland (COSMIC).
 - Instalação completa e Secure Boot, em VM e máquina real.

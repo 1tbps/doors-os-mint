@@ -1,0 +1,106 @@
+#!/bin/sh
+# Mudanças do Doors no instalador do Mint (live-installer), junto com o doors_instalador.py:
+# - tela "Programas opcionais", como no Calamares do Doors Ubuntu e Debian;
+# - em português do Brasil não pergunta o teclado: já fica com o ABNT2 e o EUA internacional;
+# - idioma e fuso do Brasil já escolhidos, mesmo sem o serviço de localização do Ubuntu;
+# - o arquivo de teclado sai com cada opção na sua linha (o Mint juntava duas, o sistema não
+#   conseguia ler e o teclado ficava americano);
+# - a zram (memória) não aparece na lista de discos.
+# Cada troca precisa achar o texto exato do Mint: se o instalador mudar, a montagem para aqui.
+set -e
+[ -f /usr/lib/live-installer/doors_instalador.py ] || { echo "falta o doors_instalador.py" >&2; exit 1; }
+python3 - <<'PY'
+import sys
+pasta = "/usr/lib/live-installer/"
+
+def trocar(arquivo, trocas):
+    texto = open(pasta + arquivo, encoding="utf-8").read()
+    for antes, depois, vezes in trocas:
+        achou = texto.count(antes)
+        if achou != vezes:
+            sys.exit("%s: esperava %d vez(es), achei %d: %r" % (arquivo, vezes, achou, antes))
+        texto = texto.replace(antes, depois)
+    open(pasta + arquivo, "w", encoding="utf-8").write(texto)
+
+trocar("installer.py", [
+    ("import partitioning\n", "import partitioning\nimport doors_instalador\n", 1),
+    ('newconsolefh.write("XKBOPTIONS=grp:win_space_toggle")',
+     'newconsolefh.write("XKBOPTIONS=\\"%s\\"\\n" % doors_instalador.teclas_para_alternar(self.setup))', 1),
+    # sem variante escolhida, a linha fica vazia (e não a do Doors, que é a de dois teclados)
+    ('elif(line.startswith("XKBVARIANT=") and self.setup.keyboard_variant is not None and self.setup.keyboard_variant != ""):',
+     'elif(line.startswith("XKBVARIANT=")):', 2),
+    ('newconsolefh.write("XKBVARIANT=\\"%s\\"\\n" % self.setup.keyboard_variant)',
+     'newconsolefh.write("XKBVARIANT=\\"%s\\"\\n" % (self.setup.keyboard_variant or ""))', 2),
+    ("        # Clean APT\n        self.update_progress(95,",
+     "        # Doors OS: programas opcionais, com o sistema já pronto para ligar\n"
+     "        doors_instalador.instalar_opcionais(self)\n\n"
+     "        # Clean APT\n        self.update_progress(95,", 1),
+])
+
+trocar("partitioning.py", [
+    ("            # Exclude hardware eMMC hardware devices\n",
+     "            # Doors OS: a zram é memória, não é disco\n"
+     '            if re.match("/dev/zram[0-9]+$", device):\n'
+     '                print("Excluding %s (zram)" % device)\n'
+     "                continue\n"
+     "            # Exclude hardware eMMC hardware devices\n", 1),
+])
+
+trocar("main.py", [
+    ("import partitioning\n", "import partitioning\nimport doors_instalador\n", 1),
+    # localização: Brasil quando o serviço não responde
+    ('self.cur_country_code = "US"', 'self.cur_country_code = "BR"', 1),
+    ('self.cur_timezone = "America/New_York"', 'self.cur_timezone = "America/Sao_Paulo"', 1),
+    ('self.cur_country_code, self.cur_timezone = "US", "America/New_York"',
+     'self.cur_country_code, self.cur_timezone = "BR", "America/Sao_Paulo"', 1),
+    ("        # Sort by language\n",
+     "        # Doors OS: abre em português do Brasil, onde quer que o computador esteja\n"
+     "        if doors_instalador.IDIOMA_DO_DOORS in self.locale_names:\n"
+     '            best = (doors_instalador.IDIOMA_DO_DOORS.split("_")[0], doors_instalador.IDIOMA_DO_DOORS)\n\n'
+     "        # Sort by language\n", 1),
+    # teclado: sem a tela, em português do Brasil
+    ("            elif (sel == self.PAGE_TIMEZONE):\n",
+     "            elif (sel == self.PAGE_TIMEZONE and self.setup.language == doors_instalador.IDIOMA_DO_DOORS):\n"
+     "                doors_instalador.usar_teclado_do_doors(self.setup)\n"
+     "                self.activate_page(self.PAGE_USER)\n"
+     "                self.validate_user_page(focus_widget=True)\n"
+     "            elif (sel == self.PAGE_TIMEZONE):\n", 1),
+    ("            elif(sel == self.PAGE_USER):\n                self.activate_page(self.PAGE_KEYBOARD)\n",
+     "            elif(sel == self.PAGE_USER):\n"
+     "                self.activate_page(self.PAGE_TIMEZONE if self.setup.language == doors_instalador.IDIOMA_DO_DOORS\n"
+     "                                   else self.PAGE_KEYBOARD)\n", 1),
+    # tela dos opcionais: a última do notebook, mostrada entre as opções avançadas e o resumo
+    ("         self.PAGE_INSTALL) = range(11)\n",
+     "         self.PAGE_INSTALL,\n         self.PAGE_OPCIONAIS) = range(12)\n\n"
+     "        self.opcionais = doors_instalador.TelaOpcionais(self.setup)\n"
+     '        self.builder.get_object("notebook1").append_page(self.opcionais.pagina, None)\n'
+     '        if self.builder.get_object("notebook1").page_num(self.opcionais.pagina) != self.PAGE_OPCIONAIS:\n'
+     '            raise Exception("Doors: o instalador do Mint mudou de telas")\n', 1),
+    ("        self.wizard_pages = list(range(11))\n",
+     "        self.wizard_pages = list(range(12))\n"
+     "        self.wizard_pages[self.PAGE_OPCIONAIS] = WizardPage(doors_instalador.TITULO, \"system-software-install-symbolic\", doors_instalador.PERGUNTA)\n", 1),
+    # nos pontos de progresso ela fica no mesmo ponto das opções avançadas
+    ("        # progress images\n        for i in range(8):\n",
+     "        # progress images\n"
+     "        ponto = self.PAGE_ADVANCED if index == self.PAGE_OPCIONAIS else index\n"
+     "        for i in range(8):\n", 1),
+    ("            if i <= index:\n", "            if i <= ponto:\n", 1),
+    ("            if i == index:\n", "            if i == ponto:\n", 1),
+    ("            elif(sel == self.PAGE_ADVANCED):\n                self.activate_page(self.PAGE_OVERVIEW)\n",
+     "            elif(sel == self.PAGE_ADVANCED):\n                self.activate_page(self.PAGE_OPCIONAIS)\n"
+     "            elif(sel == self.PAGE_OPCIONAIS):\n                self.activate_page(self.PAGE_OVERVIEW)\n", 1),
+    ("                    self.activate_page(self.PAGE_USER)\n                else:\n                    self.activate_page(self.PAGE_ADVANCED)\n",
+     "                    self.activate_page(self.PAGE_USER)\n                else:\n                    self.activate_page(self.PAGE_OPCIONAIS)\n"
+     "            elif(sel == self.PAGE_OPCIONAIS):\n                self.activate_page(self.PAGE_ADVANCED)\n", 1),
+    ("if index == self.PAGE_ADVANCED and previous_page != self.PAGE_OVERVIEW:",
+     "if index == self.PAGE_ADVANCED and previous_page not in (self.PAGE_OVERVIEW, self.PAGE_OPCIONAIS):", 1),
+    # resumo
+    ('            add = section(_("Filesystem operations"))\n',
+     "            add = section(doors_instalador.TITULO)\n"
+     '            add(None, escape(", ".join(self.setup.doors_nomes) or "Nenhum"))\n\n'
+     '            add = section(_("Filesystem operations"))\n', 1),
+])
+PY
+python3 -m py_compile /usr/lib/live-installer/main.py /usr/lib/live-installer/installer.py \
+  /usr/lib/live-installer/partitioning.py /usr/lib/live-installer/doors_instalador.py
+rm -rf /usr/lib/live-installer/__pycache__
