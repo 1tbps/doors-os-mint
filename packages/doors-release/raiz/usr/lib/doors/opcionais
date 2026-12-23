@@ -12,6 +12,8 @@
 #   opcionais precisa-internet ID...  sai com 0 se algum deles precisa baixar da internet
 #   opcionais nome ID           nome bonito do opcional
 #   opcionais descricao ID      uma linha explicando o opcional
+#   opcionais listar            os que servem para este computador, para a tela do instalador do Pop e do
+#                               Mint: ID, nome, descrição e "sim" se já vem instalado, separados por tab
 #
 # IDs: nvidia fontes-ms corporativo onlyoffice anydesk thincast steam epic jogos terminal rede dev digitacao etiqueta
 # Um ID pode vir com só parte dos pacotes do grupo: "terminal:git,htop".
@@ -153,6 +155,16 @@ faltando() {
   done
 }
 
+listar() {
+  for i in $TODOS; do
+    [ "$i" = nvidia ] && ! tem_nvidia && continue
+    ja=nao; instalado "$i" && ja=sim
+    # só estes dois podem ser desmarcados (o "remover" cuida deles)
+    case "$i" in digitacao|corporativo) ;; *) [ $ja = sim ] && continue ;; esac
+    printf '%s\t%s\t%s\t%s\n' "$i" "$(nome "$i")" "$(descricao "$i")" "$ja"
+  done
+}
+
 local_deb() { ls "$LOCAL"/"$1"_*.deb 2>/dev/null | tail -n 1; }
 
 do_doors() {  # pacote do Doors: da cópia guardada no sistema ou do repositório
@@ -242,6 +254,7 @@ case "$acao" in
   descricao) descricao "$1" ;;
   pendentes) [ -f "$PEND" ] && grep -v '^\s*$' "$PEND" || true ;;
   faltando)  faltando ;;
+  listar)    listar ;;
   instalado) instalado "$1" ;;
   precisa-internet) precisa_internet "$@" ;;
   guardar)   anotar "$@" ;;
@@ -266,5 +279,5 @@ case "$acao" in
       if um "$i"; then tirar "$i"; else anotar "$i"; falhou=1; echo "Falhou: $(nome "$i")" >&2; fi
     done
     exit $falhou ;;
-  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
