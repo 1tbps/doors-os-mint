@@ -1,9 +1,8 @@
 # Só o Sublime como editor de texto e só o VLC como player, como nos outros Doors
 xed
+xed-dbg
 celluloid
 mpv
 totem
-# tela de boas-vindas do Mint
-mintwelcome
 # nunca no Doors
 snapd

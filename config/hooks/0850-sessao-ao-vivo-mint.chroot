@@ -1,7 +1,17 @@
 #!/bin/sh
-# O Mint põe o atalho do instalador em /home/mint/Desktop (caminho fixo); na sessão ao vivo do Doors o
-# usuário é o doorsos. A troca é feita em todo arquivo do Mint que cite essa pasta.
+# Ajustes do Mint na sessão ao vivo e no primeiro login
 set -e
-achados=$(grep -rlI '/home/mint\b' /usr/bin /usr/sbin /usr/lib/live-installer /usr/share/live-installer /usr/lib/linuxmint /usr/share/initramfs-tools /etc 2>/dev/null || true)
-[ -n "$achados" ] || { echo "não achei o /home/mint do atalho do instalador: confira o add-installer-launcher" >&2; exit 1; }
-for f in $achados; do echo "   $f"; sed -i 's|/home/mint\b|/home/doorsos|g' "$f"; done
+# Atalho do instalador: o do Mint vai sempre para /home/mint/Desktop. No Doors o usuário é o doorsos e a
+# pasta é "Área de trabalho": quem põe o atalho é o /usr/lib/doors/area-de-trabalho-inicial
+f=/etc/xdg/autostart/add-installer-launcher.desktop
+[ -f "$f" ] || { echo "não achei o $f: confira como o Mint abre o instalador" >&2; exit 1; }
+sed -i '/^Hidden=/d' "$f"; echo 'Hidden=true' >> "$f"
+f=/usr/share/applications/debian-installer-launcher.desktop
+[ -f "$f" ] || { echo "não achei o atalho do instalador ($f)" >&2; exit 1; }
+sed -i -e 's/^Name=.*/Name=Instalar o Doors OS/' -e 's/^Comment=.*/Comment=Instala o sistema no disco/' "$f"
+# Tela de boas-vindas do Mint: não abre no login e sai do menu. O pacote mintwelcome continua, porque o
+# mint-meta-core depende dele e a troca de versão do Mint usa os metapacotes.
+f=/etc/xdg/autostart/mintwelcome.desktop
+if [ -f "$f" ]; then dpkg-divert --local --add --rename --divert "/usr/share/doors/mintwelcome-autostart.desktop" "$f" >/dev/null; fi
+mkdir -p /usr/local/share/applications
+printf '[Desktop Entry]\nType=Application\nName=mintwelcome\nExec=true\nNoDisplay=true\n' > /usr/local/share/applications/mintwelcome.desktop

@@ -10,4 +10,8 @@ mkdir -p "$dir"
 for app in google-chrome firefox; do
   [ -f "/usr/share/applications/$app.desktop" ] && cp "/usr/share/applications/$app.desktop" "$dir/" && chmod +x "$dir/$app.desktop"
 done
+# Na sessão ao vivo (pendrive), o atalho do instalador do Mint
+if grep -qw 'boot=casper' /proc/cmdline 2>/dev/null && [ -f /usr/share/applications/debian-installer-launcher.desktop ]; then
+  cp /usr/share/applications/debian-installer-launcher.desktop "$dir/instalar-doors-os.desktop" && chmod +x "$dir/instalar-doors-os.desktop"
+fi
 mkdir -p "$(dirname "$marca")"; touch "$marca"

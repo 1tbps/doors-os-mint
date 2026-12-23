@@ -16,11 +16,6 @@ sane-airscan
 efibootmgr
 zenity
 pkexec
-# português do Brasil completo
-language-pack-pt
-language-pack-gnome-pt
-libreoffice-l10n-pt-br
-hunspell-pt-br
 # Doors Digitação
 python3-pyqt6
 python3-pyqt6.qtmultimedia

@@ -21,14 +21,15 @@ Nomes internos do Mint que precisam ficar
 
 Sistema
 - Instalador do Mint (live-installer). Calamares fica como plano B.
-- Sessão ao vivo: usuário doorsos, senha doorsos, nome "Doors OS", como nas outras versões. O atalho do instalador tinha o caminho /home/mint fixo (hook 0850).
+- Sessão ao vivo: usuário doorsos, senha doorsos, nome "Doors OS", como nas outras versões. O atalho do instalador do Mint vai sempre para /home/mint/Desktop: quem o põe na área de trabalho é o Doors (hook 0850).
 - Atualizações pelo Gerenciador de Atualizações do Mint.
-- Chrome como navegador padrão; o Firefox é o do Mint (.deb). Sublime como único editor e VLC como único player: saem o xed e os players do Mint. Sai a tela de boas-vindas. LibreOffice e Thunderbird ficam.
-- Os metapacotes mint-meta-* saem junto com o xed. Por isso a montagem marca antes tudo o que eles traziam como instalado de propósito (um "apt autoremove" não leva a área de trabalho).
+- Chrome como navegador padrão; o Firefox é o do Mint (.deb). Sublime como único editor e VLC como único player: saem o xed e o celluloid. A tela de boas-vindas não abre mais, mas o pacote mintwelcome fica: o mint-meta-core depende dele. LibreOffice e Thunderbird ficam.
+- Os metapacotes mint-meta-* ficam, porque a troca de versão do Mint os usa. A montagem para se a retirada de um programa for levá-los junto.
+- BTRFS: o instalador do Mint já cria @ e @home, o formato do Timeshift (conferido no código do instalador, 23/12/2026).
+- Idiomas: a ISO traz vários e o instalador tira os que não são o escolhido. A sessão ao vivo abre em português do Brasil.
+- O pendrive é achado pelo uuid= do menu, igual ao .disk/casper-uuid-generic: os dois ficam os do Mint.
 - Sessão padrão do Cinnamon: X11, como no Mint. Wayland disponível.
 
 A conferir
-- BTRFS com @ e @home no instalador do Mint (para o Timeshift).
-- Etiqueta no papel de parede do Cinnamon (conky).
+- Etiqueta no papel de parede do Cinnamon: o conky do Doors está configurado só para Wayland (COSMIC).
 - Instalação completa e Secure Boot, em VM e máquina real.
-- Atualização para o próximo Mint sem os metapacotes mint-meta-*.

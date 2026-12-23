@@ -1,8 +1,7 @@
 #!/bin/sh
 # Doors OS: nome do Doors nos arquivos de identificação próprios do Mint. Rodado pelo doors-release na
 # instalação e por gatilho do dpkg sempre que o Mint atualiza um deles.
-#   /etc/linuxmint/info  GRUB_TITLE (nome no menu do GRUB) e DESCRIPTION (o mintsystem escreve o
-#                        /etc/issue e o lsb-release a partir dela). O resto (RELEASE, CODENAME, EDITION)
+#   /etc/linuxmint/info  GRUB_TITLE (nome no menu do GRUB) e DESCRIPTION. O resto (RELEASE, CODENAME, EDITION)
 #                        fica como está: o Gerenciador de Atualizações e as Fontes de Programas o leem.
 #   /etc/lsb-release     só a DISTRIB_DESCRIPTION; o DISTRIB_ID continua o do Mint.
 set -e
@@ -10,9 +9,8 @@ set -e
 N=$PRETTY_NAME
 f=/etc/linuxmint/info
 if [ -f "$f" ]; then
-  for c in GRUB_TITLE DESCRIPTION; do
-    if grep -q "^$c=" "$f"; then sed -i "s|^$c=.*|$c=\"$N\"|" "$f"; fi
-  done
+  # GRUB_TITLE sem aspas, como no original: o adjust-grub-title do Mint usa o texto depois do "="
+  sed -i -e "s|^GRUB_TITLE=.*|GRUB_TITLE=$N|" -e "s|^DESCRIPTION=.*|DESCRIPTION=\"$N\"|" "$f"
 fi
 f=/etc/lsb-release
 if [ -f "$f" ] && [ ! -L "$f" ]; then sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$N\"|" "$f"; fi

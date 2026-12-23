@@ -76,22 +76,13 @@ chave https://dl.google.com/linux/linux_signing_key.pub "$CH/usr/share/keyrings/
 etapa "3. Pacotes"
 no_chroot apt-get update
 no_chroot dpkg-query -W --showformat='${Package}\n' | LC_ALL=C sort > "$W/mint.lista"
-# Os metapacotes do Mint (mint-meta-*) dependem de programas que o Doors tira e saem junto com eles.
-# Antes disso, tudo o que eles traziam é marcado como instalado de propósito: sem isso, um
-# "apt autoremove" na máquina instalada levaria a área de trabalho embora.
-metas=$(grep -E '^mint-meta-' "$W/mint.lista" || true)
-if [ -n "$metas" ]; then
-  # shellcheck disable=SC2086
-  no_chroot apt-cache depends --installed $metas | awk '/Depends:|Recommends:/ { print $NF }' | { grep -v '[<>]' || true; } \
-    | LC_ALL=C sort -u | LC_ALL=C comm -12 - "$W/mint.lista" > "$W/das-metas.lista"
-  xargs -r -a "$W/das-metas.lista" chroot "$CH" apt-mark manual >/dev/null
-fi
-# Só podem sair os pacotes de remover.list e os metapacotes; qualquer outro para a montagem aqui
+# Só podem sair os pacotes de remover.list; se o apt quiser levar outro junto (os metapacotes mint-meta-*,
+# que a troca de versão do Mint usa, ou a área de trabalho), a montagem para aqui
 lista "$R/config/pacotes/remover.list" "$E/remover.list" | LC_ALL=C sort -u | LC_ALL=C comm -12 - "$W/mint.lista" > "$W/tirar.lista"
 if [ -s "$W/tirar.lista" ]; then
   # shellcheck disable=SC2046
   no_chroot apt-get -s purge $(cat "$W/tirar.lista") | awk '/^(Purg|Remv) / { print $2 }' | LC_ALL=C sort -u > "$W/sairiam.lista"
-  extras=$(LC_ALL=C comm -23 "$W/sairiam.lista" "$W/tirar.lista" | grep -Ev '^mint-meta-' || true)
+  extras=$(LC_ALL=C comm -23 "$W/sairiam.lista" "$W/tirar.lista")
   # shellcheck disable=SC2086
   [ -z "$extras" ] || erro "remover.list levaria junto: $(echo $extras)"
   # shellcheck disable=SC2046
@@ -139,13 +130,9 @@ VM=$(ls -1 "$CH"/boot/vmlinuz-* | sort -V | tail -1); RD=$CH/boot/initrd.img-${V
 cp "$VM" "$IMG/casper/vmlinuz"
 ALVO=initrd; if [ -f "$IMG/casper/initrd.lz" ]; then ALVO=initrd.lz; fi   # o mesmo nome que o menu da ISO usa
 cp "$RD" "$IMG/casper/$ALVO"
-# o casper só aceita o pendrive cujo .disk/casper-uuid-* é igual ao gravado no initramfs; cada
-# initramfs refeito tem um novo
-unmkinitramfs "$RD" "$W/initrd"
-UUID_NOVO=$(find "$W/initrd" -path '*conf/uuid.conf' -exec cat {} + | head -n1)
-UUID_VELHO=$(cat "$IMG/.disk/casper-uuid-generic" 2>/dev/null || true)
-[ -n "$UUID_NOVO" ] || erro "o initramfs não tem o conf/uuid.conf do casper"
-echo "$UUID_NOVO" > "$IMG/.disk/casper-uuid-generic"
+# o casper acha o pendrive pelo uuid= do menu, igual ao .disk/casper-uuid-generic: os dois ficam os do Mint
+UUID=$(cat "$IMG/.disk/casper-uuid-generic")
+grep -q "uuid=$UUID" "$IMG/boot/grub/grub.cfg" || erro "o uuid do menu não é o do .disk/casper-uuid-generic"
 no_chroot apt-get clean
 rm -f "$CH/usr/sbin/policy-rc.d"
 rm -rf "${CH:?}"/tmp/* "${CH:?}"/var/lib/apt/lists/* "${CH:?}"/var/cache/apt/*.bin "${CH:?}"/var/log/*.log
@@ -173,13 +160,17 @@ etapa "7. Menu do pendrive"
 mapfile -t MENUS < <(find "$IMG/boot/grub" "$IMG/isolinux" -name '*.cfg' 2>/dev/null)
 [ "${#MENUS[@]}" -gt 0 ] || erro "não achei os menus da ISO"
 sed -i -E \
-  -e "s/Start Linux Mint[^\"']*\(compatibility mode\)/$NOME_BONITO (modo de compatibilidade)/I" \
-  -e "s/Start Linux Mint[^\"']*/Experimentar ou instalar o $NOME_BONITO/I" \
-  -e "s/Linux Mint( $MINT_VERSION)?( Cinnamon)?( 64-bit)?/$NOME_BONITO/g" \
+  -e "s/Start Linux Mint.*\(compatibility mode\)/$NOME_BONITO (modo de compatibilidade)/" \
+  -e "s/Start Linux Mint in compatibility mode/$NOME_BONITO (modo de compatibilidade)/" \
+  -e "s/Start Linux Mint( $MINT_VERSION Cinnamon 64-bit)?/Experimentar ou instalar o $NOME_BONITO/" \
+  -e "s/Welcome to Linux Mint.*/$NOME_BONITO/" \
+  -e "s/OEM install \(for manufacturers\)/Instalação OEM (para fabricantes)/" \
+  -e "s/Boot from next volume/Iniciar pelo próximo disco/; s/UEFI Firmware Settings/Configurações do firmware (UEFI)/" \
+  -e "s/menu label Hardware Detection$/menu label Detecção de hardware/; s/Boot from local drive/Iniciar pelo disco do computador/; s/Memory test/Teste de memória/" \
   -e "s/username=mint\b/username=doorsos/g; s/hostname=mint\b/hostname=doors-ao-vivo/g" \
-  -e "s/Check the integrity of the medium|Integrity check/Verificar o pendrive/I" \
   "${MENUS[@]}"
-[ -z "$UUID_VELHO" ] || sed -i "s/$UUID_VELHO/$UUID_NOVO/g" "${MENUS[@]}"
+# o isolinux (BIOS) não mostra UTF-8: os textos dele ficam sem acento
+sed -i -e 's/ã/a/g; s/ç/c/g; s/õ/o/g; s/ó/o/g; s/é/e/g; s/í/i/g; s/á/a/g' "$IMG"/isolinux/*.cfg
 if grep -HnE 'Linux Mint|username=mint' "${MENUS[@]}"; then erro "sobrou o nome do Mint no menu do pendrive"; fi
 grep -q 'username=doorsos' "${MENUS[@]}" || erro "o menu do pendrive não define o usuário doorsos"
 # tema do Doors no menu UEFI (o GRUB assinado já lê PNG e JPEG)
