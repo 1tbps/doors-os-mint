@@ -30,6 +30,15 @@ Sistema
 - O pendrive é achado pelo uuid= do menu, igual ao .disk/casper-uuid-generic: os dois ficam os do Mint.
 - Sessão padrão do Cinnamon: X11, como no Mint. Wayland disponível.
 
+Visual (23/12/2026; pacote doors-cinnamon-tema, do doors-componentes)
+- Dois temas, como nas outras versões: Doors Escuro (padrão, fundo #0f1b2d, como no Pop) e Doors Claro, os dois com o azul do Doors. Aparecem em Configurações > Temas, no estilo "Doors". Os temas do Mint continuam lá.
+- Os temas são feitos no computador a partir dos Mint-Y instalados, trocando só as cores, e refeitos quando o mint-themes é atualizado: assim acompanham as mudanças do Cinnamon.
+- Ícones Mint-Y (pastas azuis) e cursor Bibata, os do Mint.
+- Porta do Doors no botão do menu. Os logos do Mint nos ícones do sistema são trocados pelo 16-doors-logos.overwrite, no mecanismo do próprio mintsystem.
+- Papéis de parede do Doors na lista do Cinnamon, montada a partir do que o doors-papeis-de-parede traz: os novos aparecem sozinhos.
+- Tela de login (slick-greeter) com o tema e o fundo do Doors e o teclado numérico ligado (numlockx).
+- Computador, pasta pessoal e lixeira na área de trabalho.
+
 A conferir
 - Etiqueta no papel de parede do Cinnamon: o conky do Doors está configurado só para Wayland (COSMIC).
 - Instalação completa e Secure Boot, em VM e máquina real.

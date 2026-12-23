@@ -167,6 +167,9 @@ sed -i -E \
   -e "s/OEM install \(for manufacturers\)/Instalação OEM (para fabricantes)/" \
   -e "s/Boot from next volume/Iniciar pelo próximo disco/; s/UEFI Firmware Settings/Configurações do firmware (UEFI)/" \
   -e "s/menu label Hardware Detection$/menu label Detecção de hardware/; s/Boot from local drive/Iniciar pelo disco do computador/; s/Memory test/Teste de memória/" \
+  -e 's/--class linuxmint/--class doors/' \
+  -e '/^menuentry .*modo de compatibilidade/{/--class/!s/ \{$/ --class doors {/}' \
+  -e '/^menuentry .*\(UEFI\)/{/--class/!s/ \{$/ --class efi {/}; /^menuentry .*Teste de memória/{/--class/!s/ \{$/ --class memtest {/}' \
   -e "s/username=mint\b/username=doorsos/g; s/hostname=mint\b/hostname=doors-ao-vivo/g" \
   "${MENUS[@]}"
 # o isolinux (BIOS) não mostra UTF-8: os textos dele ficam sem acento
