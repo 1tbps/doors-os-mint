@@ -19,6 +19,6 @@ sed -i -e 's/#87cf3e/#2f86cf/; s/#9bda57/#47a1e6/; s/#74b536/#2a76b8/' \
 # papéis de parede da apresentação (a página sorteia a ordem)
 lista=
 for p in /usr/share/wallpapers/Doors*; do
-  if [ -f "$p/contents/images/2560x1440.jpg" ]; then lista="$lista\"$(basename "$p")\", "; fi
+  if [ -f "$p/contents/images/5120x2880.jpg" ]; then lista="$lista\"$(basename "$p")\", "; fi
 done
 sed -i "s|/\*PAPEIS\*/|${lista%, }|" "$d/slideshow/index.html"

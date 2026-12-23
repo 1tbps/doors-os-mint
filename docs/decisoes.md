@@ -37,7 +37,7 @@ Visual (23/12/2026; pacote doors-cinnamon-tema, do doors-componentes)
 - Porta do Doors no botão do menu. Os logos do Mint nos ícones do sistema são trocados pelo 16-doors-logos.overwrite, no mecanismo do próprio mintsystem.
 - Papéis de parede do Doors na lista do Cinnamon, montada a partir do que o doors-papeis-de-parede traz: os novos aparecem sozinhos.
 - Tela de login (slick-greeter) com o tema e o fundo do Doors e o teclado numérico ligado (numlockx).
-- Sorteio dos papéis de parede, como no Ubuntu e no Debian: um diferente a cada vez que liga pelo pendrive, e em ordem sorteada na apresentação do instalador (hook 0860). A apresentação depende de toda imagem se chamar 2560x1440.jpg, embora hoje sejam 5120x2880: o nome fica.
+- Sorteio dos papéis de parede, como no Ubuntu e no Debian: um diferente a cada vez que liga pelo pendrive, e em ordem sorteada na apresentação do instalador (hook 0860). A apresentação depende de toda imagem ter o mesmo nome, 5120x2880.jpg (a resolução real; padrão pedido pelo Fernando em 23/12/2026).
 - Instalador do Mint com a porta do Doors, as cores do Doors e a primeira tela em português (no Mint ela é sempre em inglês).
 - Computador, pasta pessoal e lixeira na área de trabalho.
 

@@ -37,7 +37,7 @@ function mostrar() {
   if (papeis.length) {
     var nova = imagens[atual % 2], antiga = imagens[(atual + 1) % 2];
     nova.onload = function () { nova.className = "visivel"; antiga.className = ""; };
-    nova.src = "file:///usr/share/wallpapers/" + papeis[atual % papeis.length] + "/contents/images/2560x1440.jpg";
+    nova.src = "file:///usr/share/wallpapers/" + papeis[atual % papeis.length] + "/contents/images/5120x2880.jpg";
   }
   atual++;
 }
