@@ -13,5 +13,8 @@ done
 # Na sessão ao vivo (pendrive), o atalho do instalador do Mint
 if grep -qw 'boot=casper' /proc/cmdline 2>/dev/null && [ -f /usr/share/applications/debian-installer-launcher.desktop ]; then
   cp /usr/share/applications/debian-installer-launcher.desktop "$dir/instalar-doors-os.desktop" && chmod +x "$dir/instalar-doors-os.desktop"
+  # e um papel de parede do Doors diferente a cada vez que liga pelo pendrive
+  img=$(ls /usr/share/wallpapers/Doors*/contents/images/*.jpg 2>/dev/null | shuf -n 1)
+  [ -n "$img" ] && gsettings set org.cinnamon.desktop.background picture-uri "file://$img"
 fi
 mkdir -p "$(dirname "$marca")"; touch "$marca"

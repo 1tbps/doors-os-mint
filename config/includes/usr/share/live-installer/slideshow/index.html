@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- Doors OS: apresentação durante a instalação (no lugar da do Linux Mint). Mostra os papéis de parede do
+     Doors em ordem sorteada, com uma frase embaixo, como no Doors base Ubuntu e Debian.
+     A lista de papéis é preenchida na montagem da ISO, pelo hook 0860. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Doors OS</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1b2d; }
+  img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
+  img.visivel { opacity: 1; }
+  p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 14px 20px; text-align: center;
+      font: 16px Ubuntu, sans-serif; color: #fff; background: rgba(0, 0, 0, .6); }
+</style>
+</head>
+<body>
+<img alt=""><img alt="">
+<p></p>
+<script>
+var papeis = [/*PAPEIS*/];
+var frases = [
+  "Bem-vindo ao Doors OS, sobre o Linux Mint.",
+  "Atualizações do sistema chegam pelo Gerenciador de Atualizações.",
+  "O Timeshift guarda cópias do sistema para voltar atrás se algo der errado.",
+  "Chrome, Firefox, Sublime Text e VLC já vêm instalados.",
+  "Mais programas no Gerenciador de Aplicativos, inclusive do Flathub.",
+  "Tema claro ou escuro e papel de parede: tudo nas Configurações do sistema."
+];
+for (var i = papeis.length - 1; i > 0; i--) {   // ordem sorteada
+  var j = Math.floor(Math.random() * (i + 1)), t = papeis[i];
+  papeis[i] = papeis[j]; papeis[j] = t;
+}
+var imagens = document.getElementsByTagName("img"), frase = document.getElementsByTagName("p")[0], atual = 0;
+function mostrar() {
+  frase.textContent = frases[atual % frases.length];
+  if (papeis.length) {
+    var nova = imagens[atual % 2], antiga = imagens[(atual + 1) % 2];
+    nova.onload = function () { nova.className = "visivel"; antiga.className = ""; };
+    nova.src = "file:///usr/share/wallpapers/" + papeis[atual % papeis.length] + "/contents/images/2560x1440.jpg";
+  }
+  atual++;
+}
+mostrar();
+setInterval(mostrar, 7000);
+</script>
+</body>
+</html>

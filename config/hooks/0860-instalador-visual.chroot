@@ -1,0 +1,24 @@
+#!/bin/sh
+# Instalador do Mint com a cara do Doors: a porta no lugar do logo, boas-vindas em português, botão azul e
+# a apresentação com os papéis de parede do Doors em ordem sorteada
+set -e
+d=/usr/share/live-installer
+m=/usr/lib/live-installer/main.py
+[ -f "$m" ] && [ -f "$d/style.css" ] || { echo "não achei o live-installer: confira o instalador do Mint" >&2; exit 1; }
+if [ -f /usr/share/icons/hicolor/scalable/apps/doors-logo.svg ]; then cp /usr/share/icons/hicolor/scalable/apps/doors-logo.svg "$d/logo.svg"; fi
+# o Mint deixa a primeira tela sempre em inglês
+sed -i -e 's/f"Welcome to {DISTRIBUTION} {VERSION}!"/f"Bem-vindo ao {DISTRIBUTION} {VERSION}!"/' \
+  -e 's/f"This program will pre-install {DISTRIBUTION} on this computer\."/f"Este programa vai pré-instalar o {DISTRIBUTION} neste computador."/' \
+  -e 's/f"This program will ask you some questions and install {DISTRIBUTION} on your computer\."/f"Este programa vai fazer algumas perguntas e instalar o {DISTRIBUTION} no seu computador."/' \
+  -e "s/\"Let's go!\"/\"Vamos começar\"/" "$m"
+if grep -nE "f\"Welcome to|f\"This program|Let's go" "$m"; then echo "a primeira tela do instalador mudou: revise as traduções" >&2; exit 1; fi
+python3 -m py_compile "$m"; rm -rf /usr/lib/live-installer/__pycache__
+# botão e fundo da primeira tela nas cores do Doors
+sed -i -e 's/#87cf3e/#2f86cf/; s/#9bda57/#47a1e6/; s/#74b536/#2a76b8/' \
+  -e 's/#3d3d40 0%, #2b2b2b 55%, #202020 100%/#1b2f4b 0%, #0f1b2d 55%, #0b1421 100%/; s/background-color: #2b2b2b/background-color: #0f1b2d/' "$d/style.css"
+# papéis de parede da apresentação (a página sorteia a ordem)
+lista=
+for p in /usr/share/wallpapers/Doors*; do
+  if [ -f "$p/contents/images/2560x1440.jpg" ]; then lista="$lista\"$(basename "$p")\", "; fi
+done
+sed -i "s|/\*PAPEIS\*/|${lista%, }|" "$d/slideshow/index.html"
