@@ -1,0 +1,19 @@
+#!/bin/sh
+# Doors OS: cópia de reserva do boot UEFI em EFI/BOOT (o disco liga em outro computador).
+# Rodado pelo instalador; pode ser rodado de novo à mão (sudo /usr/lib/doors/efi-reserva).
+set -eu
+E=/boot/efi/EFI
+[ -d "$E" ] || { echo "sem $E (não é UEFI?)"; exit 0; }
+O=""
+for d in ubuntu doors; do [ -f "$E/$d/grubx64.efi" ] && { O=$E/$d; break; }; done
+[ -n "$O" ] || { echo "GRUB não encontrado em $E"; exit 1; }
+B=$E/BOOT; mkdir -p "$B"
+S=/usr/lib/shim
+shim=$O/shimx64.efi; [ -f "$shim" ] || shim=$S/shimx64.efi.signed
+cp "$shim" "$B/BOOTX64.EFI"
+cp "$O/grubx64.efi" "$B/grubx64.efi"
+for m in "$O/mmx64.efi" "$S/mmx64.efi.signed"; do [ -f "$m" ] && { cp "$m" "$B/mmx64.efi"; break; }; done
+[ -f "$O/grub.cfg" ] && cp "$O/grub.cfg" "$B/grub.cfg"
+# nas atualizações do GRUB o Ubuntu também renova a cópia em EFI/BOOT
+echo "grub-efi-amd64 grub2/force_efi_extra_removable boolean true" | debconf-set-selections 2>/dev/null || true
+ls -l "$B"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Remove o Snap se algum pacote o trouxe e confere que o bloqueio está ativo.
+set -e
+apt-get purge -y snapd 2>/dev/null || true
+rm -rf /snap /var/snap /var/lib/snapd
+apt-cache policy snapd | grep -q -- '-10' || { echo "bloqueio do snapd não está ativo" >&2; exit 1; }

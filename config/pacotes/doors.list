@@ -1,0 +1,11 @@
+# Componentes do Doors OS (repositório doors-componentes), instalados do APT do Doors
+# (https://1tbps.github.io/doors-os-apt/) depois do doors-release.
+# Comuns a todas as edições; os de cada edição ficam em config/edicoes/<edição>/doors.list.
+doors-corporativo
+doors-digitacao
+doors-etiqueta
+doors-oh-my-bash
+doors-papeis-de-parede
+doors-plymouth
+# menu do GRUB (o sistema instalado usa o GRUB assinado, como no Mint)
+doors-grub-tema

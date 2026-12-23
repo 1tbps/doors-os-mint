@@ -1,0 +1,12 @@
+PRETTY_NAME="@NOME_BONITO@"
+NAME="Doors OS"
+VERSION_ID="@MINT_VERSION@"
+VERSION="@DOORS_VERSION@ (@DOORS_CODENAME@)"
+VERSION_CODENAME=@MINT_SUITE@
+ID=linuxmint
+ID_LIKE="ubuntu debian"
+HOME_URL="https://github.com/1tbps/doors-os-mint"
+SUPPORT_URL="https://github.com/1tbps/doors-os-mint/issues"
+BUG_REPORT_URL="https://github.com/1tbps/doors-os-mint/issues"
+UBUNTU_CODENAME=@UBUNTU_SUITE@
+LOGO=doors-logo

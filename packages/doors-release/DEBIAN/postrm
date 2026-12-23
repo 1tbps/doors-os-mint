@@ -1,0 +1,10 @@
+#!/bin/sh
+# Devolve os arquivos do Mint quando o pacote sai.
+set -e
+case "$1" in
+  remove|abort-install|disappear)
+    for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
+      dpkg-divert --package doors-release --remove --rename --divert "$f.mint" "$f" >/dev/null
+    done ;;
+esac
+exit 0

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Aviso do casper ao desligar ou reiniciar a sessão ao vivo em português (aparece na tela de
+# inicialização, embaixo do nome). O casper não tem tradução; só a sessão ao vivo usa o casper-stop.
+set -e
+f=/usr/sbin/casper-stop
+[ -f "$f" ] || exit 0
+sed -i \
+  -e 's/Please remove the installation medium, then press ENTER: /Retire o pendrive e aperte Enter: /' \
+  -e 's/Please remove the installation medium, then reboot\./Retire o pendrive e reinicie o computador./' \
+  "$f"
+grep -q 'Retire o pendrive' "$f" || echo "AVISO: o texto do casper-stop mudou; o aviso fica em inglês" >&2

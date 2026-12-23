@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Doors OS: cedilha
+Exec=/usr/lib/doors/cedilha
+OnlyShowIn=X-Cinnamon;
+NoDisplay=true

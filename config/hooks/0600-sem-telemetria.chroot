@@ -1,0 +1,4 @@
+#!/bin/sh
+# Sem relatórios automáticos do Ubuntu
+set -e
+for p in ubuntu-report popularity-contest apport apport-symptoms whoopsie; do dpkg -s $p >/dev/null 2>&1 && apt-get purge -y $p || true; done

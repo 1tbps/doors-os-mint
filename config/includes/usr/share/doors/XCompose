@@ -1,0 +1,11 @@
+# Doors OS: teclas mortas com ç em vez de ć (EUA internacional e ABNT2).
+# Primeiro vêm as combinações normais do idioma do sistema; depois as do Doors,
+# que valem mais. Pode editar à vontade: este arquivo não é trocado de novo.
+include "%L"
+
+<dead_acute> <c>          : "ç"   ccedilla
+<dead_acute> <C>          : "Ç"   Ccedilla
+<dead_acute> <dead_acute> <c> : "ć" cacute
+<dead_acute> <dead_acute> <C> : "Ć" Cacute
+<Multi_key> <apostrophe> <c> : "ç" ccedilla
+<Multi_key> <apostrophe> <C> : "Ç" Ccedilla

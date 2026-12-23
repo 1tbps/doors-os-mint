@@ -1,0 +1,23 @@
+# Rede de empresa: vem no sistema, desligado até o "Entrar no domínio" ou a "Pasta do scanner"
+# serem usados (pacote doors-corporativo, do doors-componentes)
+winbind
+libnss-winbind
+libpam-winbind
+samba-common-bin
+samba
+bind9-host
+krb5-user
+acl
+cifs-utils
+smbclient
+keyutils
+systemd-timesyncd
+zenity
+dbus-bin
+# VPN SSTP
+sstp-client
+network-manager-sstp
+# VPN PPTP, padrões do Kerberos (/etc/krb5.conf) e o samba-tool
+network-manager-pptp
+krb5-config
+python3-samba

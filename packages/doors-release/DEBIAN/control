@@ -1,0 +1,13 @@
+Package: doors-release
+Version: @VERSION@
+Architecture: all
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: admin
+Priority: important
+Depends: base-files, gpg
+Homepage: https://github.com/1tbps/doors-os-mint
+Description: identificação do Doors OS (nome e versão do sistema)
+ Troca o /usr/lib/os-release, o /etc/issue e o /etc/issue.net do Linux Mint pelos do
+ Doors OS, por desvio do dpkg (dpkg-divert). Assim as atualizações do base-files
+ do Mint não devolvem o nome "Linux Mint" às Configurações, ao fastfetch, ao
+ lsb_release e ao login em modo texto.

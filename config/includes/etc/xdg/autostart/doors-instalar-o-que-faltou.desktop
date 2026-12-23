@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Programas opcionais (lembrete)
+Exec=sh -c "sleep 20; doors-instalar-o-que-faltou --lembrar"
+NoDisplay=true
+OnlyShowIn=X-Cinnamon;

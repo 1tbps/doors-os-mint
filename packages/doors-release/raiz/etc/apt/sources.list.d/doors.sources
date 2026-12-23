@@ -1,0 +1,7 @@
+# Repositório de atualizações do Doors OS (pacotes próprios: identificação, tema, ícones, apps).
+# Os demais pacotes vêm dos repositórios oficiais do Linux Mint e do Ubuntu.
+Types: deb
+URIs: @DOORS_APT_URL@
+Suites: @DOORS_APT_SUITE@
+Components: main
+Signed-By: /usr/share/keyrings/doors-archive-keyring.pgp

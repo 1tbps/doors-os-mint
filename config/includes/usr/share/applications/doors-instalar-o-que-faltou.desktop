@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Programas opcionais
+Comment=Instala os programas opcionais do Doors OS que não foram instalados (NVIDIA, fontes da Microsoft, Corporativo...)
+Exec=doors-instalar-o-que-faltou
+Icon=system-software-install
+Categories=System;Settings;

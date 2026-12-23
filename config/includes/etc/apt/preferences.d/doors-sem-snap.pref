@@ -1,0 +1,4 @@
+# Doors OS: sem Snap. Impede que qualquer pacote (inclusive na troca de versão) traga o snapd de volta.
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10

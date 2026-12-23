@@ -1,0 +1,20 @@
+#!/bin/sh
+# Doors OS: Chrome e Firefox na área de trabalho no primeiro login de cada usuário (local ou do AD).
+# Computador, pasta pessoal e lixeira são ícones do próprio Nemo, ligados no override do Doors.
+marca="${XDG_CONFIG_HOME:-$HOME/.config}/doors/area-de-trabalho-pronta"
+[ -e "$marca" ] && exit 0
+xdg-user-dirs-update 2>/dev/null
+dir=$(xdg-user-dir DESKTOP 2>/dev/null)
+{ [ -n "$dir" ] && [ "$dir" != "$HOME" ]; } || dir="$HOME/Área de trabalho"
+mkdir -p "$dir"
+for app in google-chrome firefox; do
+  [ -f "/usr/share/applications/$app.desktop" ] && cp "/usr/share/applications/$app.desktop" "$dir/" && chmod +x "$dir/$app.desktop"
+done
+# Na sessão ao vivo (pendrive), o atalho do instalador do Mint
+if grep -qw 'boot=casper' /proc/cmdline 2>/dev/null && [ -f /usr/share/applications/debian-installer-launcher.desktop ]; then
+  cp /usr/share/applications/debian-installer-launcher.desktop "$dir/instalar-doors-os.desktop" && chmod +x "$dir/instalar-doors-os.desktop"
+  # e um papel de parede do Doors diferente a cada vez que liga pelo pendrive
+  img=$(ls /usr/share/wallpapers/Doors*/contents/images/*.jpg 2>/dev/null | shuf -n 1)
+  [ -n "$img" ] && gsettings set org.cinnamon.desktop.background picture-uri "file://$img"
+fi
+mkdir -p "$(dirname "$marca")"; touch "$marca"

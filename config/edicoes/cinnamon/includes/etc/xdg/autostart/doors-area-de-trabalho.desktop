@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Doors OS: ícones da área de trabalho
+Exec=/usr/lib/doors/area-de-trabalho-inicial
+OnlyShowIn=X-Cinnamon;
+NoDisplay=true

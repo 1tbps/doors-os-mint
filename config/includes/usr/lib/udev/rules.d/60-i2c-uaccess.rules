@@ -1,0 +1,3 @@
+# Doors OS: acesso ao i2c para o usuário da sessão (o KDE controla o brilho de monitores
+# externos pelo DDC/CI). Sem isto /dev/i2c-* é só do root e o powerdevil registra erros.
+SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", TAG+="uaccess"

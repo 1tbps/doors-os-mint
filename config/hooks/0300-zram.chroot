@@ -1,0 +1,4 @@
+#!/bin/sh
+# zram no lugar do arquivo de swap (combina com BTRFS)
+set -e
+printf 'ALGO=zstd\nPERCENT=50\n' > /etc/default/zramswap

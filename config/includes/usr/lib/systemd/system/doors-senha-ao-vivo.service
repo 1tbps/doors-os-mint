@@ -1,0 +1,14 @@
+# Sessão ao vivo do Doors OS (pendrive): usuário doorsos com a senha temporária "doorsos" (nome "Doors OS"), nas três
+# distribuições do Doors (o casper deixa a senha vazia). Só no pendrive (boot=casper).
+[Unit]
+Description=Doors OS: senha temporária da sessão ao vivo
+ConditionKernelCommandLine=boot=casper
+After=live-config.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'getent passwd doorsos >/dev/null && echo doorsos:doorsos | chpasswd'
+
+[Install]
+WantedBy=multi-user.target
