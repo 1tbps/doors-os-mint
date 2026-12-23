@@ -1,0 +1,167 @@
+#!/bin/sh
+# "Programas opcionais": mostra os opcionais do Doors OS que ainda não estão instalados
+# (os mesmos da tela "Opcionais" do instalador) e instala os que a pessoa marcar.
+# Os que ficaram pendentes na instalação (sem internet, portal da rede...) já vêm marcados.
+#   --lembrar   usado no login: só aparece se houver algo pendente da instalação
+OP=/usr/lib/doors/opcionais
+TITULO="Programas opcionais"
+grep -qw boot=casper /proc/cmdline 2>/dev/null && exit 0   # sessão ao vivo
+
+# Janelas: kdialog no KDE Plasma, zenity (GTK) nas outras áreas de trabalho (COSMIC do Doors Pop...)
+JANELAS=
+case ":${XDG_CURRENT_DESKTOP:-}:" in *:KDE:*) command -v kdialog >/dev/null && JANELAS=kdialog ;; esac
+[ -z "$JANELAS" ] && command -v zenity >/dev/null && JANELAS=zenity
+[ -z "$JANELAS" ] && JANELAS=kdialog
+
+z() { zenity --title "$TITULO" "$@" 2>/dev/null; }
+
+sim_nao() {  # sim_nao "texto" "botão sim" "botão não" [aviso]
+  if [ "$JANELAS" = kdialog ]; then
+    kdialog --title "$TITULO" --yes-label "$2" --no-label "$3" --${4:+warning}yesno "$1"
+  else
+    z --question --no-markup --width 480 ${4:+--icon=dialog-warning} --text "$1" --ok-label "$2" --cancel-label "$3"
+  fi
+}
+
+mensagem() {  # mensagem "texto"
+  if [ "$JANELAS" = kdialog ]; then kdialog --title "$TITULO" --msgbox "$1"
+  else z --info --no-markup --width 480 --text "$1" --ok-label "OK"; fi
+}
+
+erro_com_detalhes() {  # erro_com_detalhes "texto" "detalhes"
+  if [ "$JANELAS" = kdialog ]; then
+    kdialog --title "$TITULO" --detailederror "$1" "$2"
+  elif [ "$(z --error --no-markup --width 480 --text "$1" --ok-label "OK" --extra-button "Ver detalhes")" = "Ver detalhes" ]; then
+    printf '%s\n' "$2" | z --text-info --width 720 --height 420 --ok-label "Fechar"
+  fi
+}
+
+lista_bonita() { l=""; for i; do l="$l\n  • $($OP nome "$i")"; done; printf "$l"; }
+
+instalar() {  # instalar ID...
+  lista=$(lista_bonita "$@")
+  if $OP precisa-internet "$@"; then
+    while ! $OP internet; do
+      sim_nao "$(printf 'Sem internet no momento.\n\nConecte o cabo ou o Wi-Fi (e faça o login no portal da rede, se precisar) e clique em "Tentar de novo".')" \
+        "Tentar de novo" "Fechar" aviso || exit 0
+    done
+  fi
+  log=$(mktemp)
+  pkexec "$OP" instalar "$@" >"$log" 2>&1 &
+  pid=$!
+  progresso "$log" "$pid"
+  if wait "$pid"; then
+    mensagem "$(printf "Pronto! Instalado:%s" "$lista")"
+  else
+    faltam=""; for i; do $OP instalado "$i" || faltam="$faltam $i"; done
+    if [ -n "$faltam" ]; then
+      erro_com_detalhes "$(printf "Não deu para instalar:%s\n\nTente de novo mais tarde pelo menu \"%s\"." "$(lista_bonita $faltam)" "$TITULO")" "$(grep -Ev '^(dl|pm|fp)status:|^passo:|^comecou$' "$log" | tail -n 40)"
+    fi
+  fi
+  rm -f "$log"
+  case " $* " in *" etiqueta "*) $OP instalado etiqueta && mostrar_etiqueta ;; esac
+}
+
+# No COSMIC e no Cinnamon a etiqueta é o conky, que só abre sozinho no próximo login: abre já
+mostrar_etiqueta() {
+  case ":${XDG_CURRENT_DESKTOP:-}:" in *:COSMIC:*|*:X-Cinnamon:*) ;; *) return 0 ;; esac
+  command -v conky >/dev/null || return 0
+  pgrep -u "$(id -u)" -f doors/etiqueta/conky.conf >/dev/null && return 0
+  setsid conky -q -c /usr/share/doors/etiqueta/conky.conf >/dev/null 2>&1 &
+}
+
+# O pkexec roda como root: "kill -0" não serve para saber se ele terminou
+rodando() { s=$(ps -o stat= -p "$1" 2>/dev/null) && [ "${s#Z}" = "$s" ]; }
+
+qdb() { if command -v qdbus6 >/dev/null 2>&1; then qdbus6 "$@"; else qdbus "$@"; fi; }
+
+estado_agora() {  # estado_agora LOG -> 1ª linha: porcentagem; depois, o texto da etapa
+  awk -F: '
+    /^passo:/    { n = $2; t = $3; nome = $4; fase = "Preparando"; f = 0; p = 0 }
+    /^dlstatus:/ { fase = "Baixando";   f = $3; p = f / 2 }
+    /^pmstatus:/ { fase = "Instalando"; f = $3; p = 50 + f / 2 }
+    /^fpstatus:/ { fase = "Baixando e instalando"; f = $3; p = f }
+    END {
+      if (t == "") exit
+      if (n == 0) { print 1; print nome "..."; exit }
+      print int(((n - 1) * 100 + p) / t)
+      printf "%s (%d de %d)\n%s... %d%%\n", nome, n, t, fase, f
+    }' "$1"
+}
+
+progresso() {  # progresso LOG PID: barra de progresso enquanto a instalação roda
+  # O /usr/lib/doors/opcionais escreve "passo:N:TOTAL:NOME" a cada programa e o apt
+  # escreve "dlstatus:...:PORCENTO:..." (baixando) e "pmstatus:...:PORCENTO:..." (instalando);
+  # programas em Flatpak (Steam...) escrevem "fpstatus:flatpak:PORCENTO:".
+  # A barra só aparece depois que a senha foi aceita, para não ficar por cima da janela da senha
+  while ! grep -qx comecou "$1"; do
+    rodando "$2" || return 0   # senha cancelada ou erro antes de começar
+    sleep 0.3
+  done
+  if [ "$JANELAS" = zenity ]; then
+    # o zenity lê a barra pela entrada: "N" é a porcentagem e "# texto" é a etapa
+    { while rodando "$2"; do
+        estado=$(estado_agora "$1")
+        if [ -n "$estado" ]; then
+          echo "$estado" | head -n 1
+          echo "# $(echo "$estado" | tail -n +2 | paste -sd ' ' | sed 's/) /): /')"
+        fi
+        sleep 0.5
+      done
+      echo 100
+    } | z --progress --no-cancel --auto-close --width 480 --text "Preparando..."
+    return 0
+  fi
+  barra=$(kdialog --title "$TITULO" --progressbar "Preparando..." 100) || return 0
+  while rodando "$2"; do
+    estado=$(estado_agora "$1")
+    if [ -n "$estado" ]; then
+      qdb $barra Set "" value "$(echo "$estado" | head -n 1)" >/dev/null 2>&1
+      qdb $barra setLabelText "$(echo "$estado" | tail -n +2)" >/dev/null 2>&1
+    fi
+    sleep 0.5
+  done
+  qdb $barra close >/dev/null 2>&1
+}
+
+pend=$($OP pendentes)
+
+if [ "$1" = --lembrar ]; then
+  [ -z "$pend" ] && exit 0
+  sim_nao "$(printf "Estes programas escolhidos na instalação ainda não foram instalados:%s\n\nInstalar agora? (Também dá para fazer depois pelo menu: \"%s\".)" "$(lista_bonita $pend)" "$TITULO")" \
+    "Instalar agora" "Depois" || exit 0
+  instalar $pend
+  exit 0
+fi
+
+faltando=$($OP faltando)
+if [ -z "$faltando" ]; then
+  mensagem "Todos os programas opcionais do Doors OS já estão instalados."
+  exit 0
+fi
+
+# Lista com caixas de marcar: os pendentes da instalação já vêm marcados
+set --
+for i in $faltando; do
+  marcado=off
+  for p in $pend; do [ "${p%%:*}" = "$i" ] && marcado=on; done
+  if [ "$JANELAS" = kdialog ]; then
+    set -- "$@" "$i" "$($OP nome "$i") — $($OP descricao "$i")" "$marcado"
+  else
+    [ $marcado = on ] && marcado=TRUE || marcado=FALSE
+    set -- "$@" "$marcado" "$i" "$($OP nome "$i")" "$($OP descricao "$i")"
+  fi
+done
+texto="$(printf "Programas opcionais que ainda não estão neste computador.\nMarque o que quer instalar:")"
+if [ "$JANELAS" = kdialog ]; then
+  escolha=$(kdialog --title "$TITULO" --geometry 620x420 --separate-output --checklist "$texto" "$@") || exit 0
+else
+  # a 2ª coluna (o código do programa) fica escondida: é ela que volta, uma por linha
+  escolha=$(z --list --checklist --width 680 --height 460 --text "$texto" \
+    --column "" --column "id" --column "Programa" --column "Para que serve" \
+    --hide-column 2 --print-column 2 --separator " " \
+    --ok-label "Instalar" --cancel-label "Cancelar" "$@") || exit 0
+fi
+escolha=$(echo $escolha)
+[ -z "$escolha" ] && exit 0
+instalar $escolha

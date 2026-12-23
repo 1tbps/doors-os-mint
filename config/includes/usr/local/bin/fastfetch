@@ -1,0 +1,17 @@
+#!/bin/sh
+# Doors OS: no Konsole, o fastfetch mostra a porta do Doors em imagem de verdade (protocolo
+# kitty, /usr/share/doors/fastfetch/doors.png) no lugar do desenho com caracteres.
+# Fora do Konsole (outros terminais, login em modo texto, SSH, tmux) fica o desenho, que
+# funciona em qualquer lugar. Quem tem ~/.config/fastfetch/config.jsonc ou escolhe o logo
+# na linha de comando fica com a própria escolha.
+IMG=/usr/share/doors/fastfetch/doors.png
+usar_imagem=1
+[ -n "$KONSOLE_VERSION" ] && [ -z "$TMUX" ] && [ -t 1 ] && [ -r "$IMG" ] || usar_imagem=0
+[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc" ] && usar_imagem=0
+for a; do
+  case "$a" in -l|-c|--logo*|--config|--load-config|--pipe|--json|-h|--help) usar_imagem=0 ;; esac
+done
+if [ "$usar_imagem" = 1 ]; then
+  exec /usr/bin/fastfetch --logo-type kitty --logo "$IMG" --logo-width 32 --logo-height 16 "$@"
+fi
+exec /usr/bin/fastfetch "$@"

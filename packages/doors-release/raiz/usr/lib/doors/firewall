@@ -1,0 +1,58 @@
+#!/bin/sh
+# Doors OS: regras do firewall (UFW) do Doors.
+# Tudo que entra só é aceito da rede interna (faixas privadas: empresa, casa). Na internet
+# ou num Wi-Fi público de fora, ninguém consegue nem tentar o SSH, o RDP ou as pastas.
+# Sair continua livre: domínio (AD), pastas compartilhadas de outros computadores e imprimir
+# na impressora da rede são conexões que saem, não precisam de porta aberta.
+# IPv6: nada entra (sem regras para ele; o UFW continua bloqueando a entrada pelo IPv6).
+# Fechadas de propósito: 631 (compartilhar impressora deste computador) e 3390 (xrdp).
+#
+#   firewall              tira as regras do Doors (comentário "Doors:") e põe as atuais;
+#                         as regras criadas pelo administrador ficam como estão
+#   firewall --se-mudou   o mesmo, só se as regras do Doors mudaram desde a última vez
+#                         (rodado pelo doors-release nas atualizações)
+# Não liga nem desliga o firewall e não muda a política padrão (isso é feito na montagem da ISO).
+set -eu
+VERSAO=2   # suba quando mudar as regras abaixo: as máquinas aplicam de novo na atualização
+MARCA=/var/lib/doors/firewall-versao
+command -v ufw >/dev/null 2>&1 || exit 0
+if [ "${1:-}" = --se-mudou ] && [ "$(cat "$MARCA" 2>/dev/null || true)" = "$VERSAO" ]; then exit 0; fi
+
+# 1. tira as regras do Doors (as de antes ou as atuais), de trás para frente
+ufw show added 2>/dev/null | sed -n "s/^ufw \(.*\) comment 'Doors: .*'\$/\1/p" > "${TMPDIR:-/tmp}/doors-fw.$$" || true
+tac "${TMPDIR:-/tmp}/doors-fw.$$" | while read -r r; do
+  case "$r" in
+    "route "*) eval "ufw --force route delete ${r#route }" >/dev/null || true ;;
+    *)         eval "ufw --force delete $r" >/dev/null || true ;;
+  esac
+done
+rm -f "${TMPDIR:-/tmp}/doors-fw.$$"
+
+# 2. regras atuais
+for rede in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+  # Pasta do scanner (a impressora grava aqui): SMB nas portas 445 e 139 (marcas diferentes
+  # usam uma ou outra) e o NetBIOS para achar o computador pelo nome
+  ufw allow from "$rede" to any port 139,445 proto tcp comment 'Doors: pastas de rede e scanner (SMB)'
+  ufw allow from "$rede" to any port 137,138 proto udp comment 'Doors: pastas de rede (NetBIOS)'
+  ufw allow from "$rede" to any port 3702 proto udp comment 'Doors: descoberta de rede Windows (WS-Discovery)'
+  # Impressoras e scanners: descoberta na rede (mDNS)
+  ufw allow from "$rede" to any port 5353 proto udp comment 'Doors: descoberta de impressoras e scanners (mDNS)'
+  # SSH (manutenção pela rede interna)
+  ufw allow from "$rede" to any port 22 proto tcp comment 'Doors: SSH'
+  # Acesso remoto da área de trabalho (KRDP)
+  ufw allow from "$rede" to any port 3389 proto tcp comment 'Doors: acesso remoto (RDP)'
+  # KDE Connect (celular)
+  ufw allow from "$rede" to any port 1714:1764 proto tcp comment 'Doors: KDE Connect'
+  ufw allow from "$rede" to any port 1714:1764 proto udp comment 'Doors: KDE Connect'
+done
+# Hotspot: o NetworkManager entrega IP e DNS aos aparelhos conectados (rede 10.42.0.0/24).
+# O pedido de DHCP chega de um aparelho ainda sem IP (0.0.0.0), por isso a 67 não tem origem;
+# o servidor de DHCP só existe enquanto o hotspot está ligado e só escuta na placa dele.
+ufw allow proto udp from 0.0.0.0/0 to any port 67 comment 'Doors: hotspot (DHCP)'
+ufw allow from 10.42.0.0/24 to any port 53 comment 'Doors: hotspot (DNS)'
+# Hotspot: deixa os aparelhos conectados saírem para a internet. Sem isso a política de
+# encaminhamento do UFW (DROP) derruba tudo e o aparelho conecta mas fica "sem internet".
+# A resposta volta pela regra de conexão estabelecida do próprio UFW.
+ufw route allow from 10.42.0.0/24 comment 'Doors: hotspot (internet para os aparelhos)'
+
+mkdir -p "${MARCA%/*}"; echo "$VERSAO" > "$MARCA"

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Doors OS: ' + c = ç (e não ć) em todos os programas. Os arquivos vêm do /etc/skel para os
+# usuários novos; aqui eles são criados para quem já existia (usuários do domínio, contas criadas
+# antes). Os programas antigos (X11) leem o ~/.XCompose; os novos (Wayland,
+# apps GTK) procuram em ~/.config/XCompose e ~/.config/gtk-*/Compose. Se a pessoa já tem um,
+# fica o dela. Vale a partir do próximo programa aberto.
+[ -n "$HOME" ] && [ -r /usr/share/doors/XCompose ] || exit 0
+for f in "$HOME/.XCompose" "$HOME/.config/XCompose" "$HOME/.config/gtk-3.0/Compose" "$HOME/.config/gtk-4.0/Compose"; do
+  [ -e "$f" ] && continue
+  mkdir -p "$(dirname "$f")" 2>/dev/null
+  cp /usr/share/doors/XCompose "$f" 2>/dev/null || true
+done
+exit 0

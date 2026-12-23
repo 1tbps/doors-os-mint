@@ -1,0 +1,270 @@
+#!/bin/sh
+# Programas opcionais do Doors OS (os mesmos da tela "Opcionais" do instalador).
+# Usado pelo instalador (dentro do sistema novo) e pelo "Programas opcionais".
+#
+#   opcionais internet          sai com 0 se há internet de verdade
+#   opcionais instalar ID...    instala (o que falhar fica pendente)
+#   opcionais guardar ID...     só anota como pendente (instalação sem internet)
+#   opcionais remover ID...     remove um opcional que já vem no sistema
+#   opcionais pendentes         lista os pendentes
+#   opcionais faltando          lista os que não estão instalados (e servem para este computador)
+#   opcionais instalado ID      sai com 0 se o opcional já está instalado
+#   opcionais precisa-internet ID...  sai com 0 se algum deles precisa baixar da internet
+#   opcionais nome ID           nome bonito do opcional
+#   opcionais descricao ID      uma linha explicando o opcional
+#
+# IDs: nvidia fontes-ms corporativo onlyoffice anydesk thincast steam epic jogos terminal rede dev digitacao etiqueta
+# Um ID pode vir com só parte dos pacotes do grupo: "terminal:git,htop".
+PEND=/var/lib/doors/opcionais-pendentes
+# Cópia dos pacotes do Doors que já vêm no sistema: se a pessoa desmarcou na instalação,
+# dá para instalar de novo depois, mesmo sem internet.
+LOCAL=/var/lib/doors/pacotes
+TODOS="nvidia fontes-ms corporativo onlyoffice anydesk thincast steam epic jogos terminal rede dev digitacao etiqueta"
+export DEBIAN_FRONTEND=noninteractive
+
+# apt-get que também escreve o andamento na saída (linhas "dlstatus:" e "pmstatus:"),
+# lidas pela barra de progresso do "Programas opcionais"
+apt_progresso() { apt-get -o APT::Status-Fd=1 "$@"; }
+
+# flatpak install (para todos os usuários, do Flathub) que também escreve o andamento,
+# em linhas "fpstatus:flatpak:PORCENTO:" (fora de um terminal o flatpak não mostra a
+# porcentagem, por isso roda dentro do "script"). Sai com 0 se tudo ficou instalado.
+flatpak_progresso() {  # flatpak_progresso REF...
+  script -qfec "flatpak install --system -y flathub $*" /dev/null </dev/null \
+    | stdbuf -o0 tr '\r' '\n' \
+    | sed -u -e 's/\x1b\][^\x1b]*\x1b\\//g' -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' \
+    | awk '{ print; n = 1; m = 1; p = -1   # com um só pacote não vem o "N/M"
+        for (i = 1; i <= NF; i++) {
+          if ($i ~ /^[0-9]+\/[0-9]+/) { split($i, a, "/"); n = a[1] + 0; m = a[2] + 0 }
+          if ($i ~ /^[0-9]+%$/) p = $i + 0
+        }
+        if (p >= 0 && m > 0) { printf "fpstatus:flatpak:%d:\n", ((n - 1) * 100 + p) / m; fflush() } }'
+  tem_flatpak "$@" && return 0
+  # Sem terminal virtual (ex.: dentro do instalador) o "script" falha: instala sem andamento
+  flatpak install --system -y --noninteractive flathub "$@"
+  tem_flatpak "$@"
+}
+
+# Epic Games Launcher (cliente oficial): a Epic não tem repositório apt, só este link, que
+# sempre leva à versão mais nova do .deb
+EPIC_DEB=https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.deb
+
+baixar_progresso() {  # baixar_progresso URL ARQUIVO: wget com o andamento em linhas "dlstatus:"
+  wget --progress=dot:mega -T 30 -O "$2" "$1" 2>&1 \
+    | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+%$/) { printf "dlstatus:wget:%d:\n", $i + 0; fflush() } }'
+  [ -s "$2" ] && dpkg-deb -I "$2" >/dev/null 2>&1
+}
+
+tem_flatpak() {  # tem_flatpak REF...: 0 se todos estão instalados (REF pode ter "//ramo")
+  for r; do
+    case "$r" in
+      *//*) flatpak info --system "${r%%//*}" "${r#*//}" >/dev/null 2>&1 || return 1 ;;
+      *)    flatpak info --system "$r" >/dev/null 2>&1 || return 1 ;;
+    esac
+  done
+}
+
+# Ramo do runtime da Steam (ex.: 26.08): a camada do MangoHud precisa ser do mesmo ramo
+ramo_steam() {
+  r=$(flatpak info --system --show-runtime com.valvesoftware.Steam 2>/dev/null) \
+    || r=$(flatpak remote-info --system flathub com.valvesoftware.Steam 2>/dev/null | awk '/Runtime:/ { print $2 }')
+  echo "${r##*/}"
+}
+
+nome() {
+  case "${1%%:*}" in
+    nvidia) echo "Driver da NVIDIA" ;; fontes-ms) echo "Fontes da Microsoft" ;;
+    corporativo) echo "Corporativo" ;; onlyoffice) echo "OnlyOffice" ;; anydesk) echo "AnyDesk" ;;
+    thincast) echo "Thincast" ;;
+    steam) echo "Steam" ;; epic) echo "Epic Games" ;; jogos) echo "Ferramentas de jogos" ;;
+    terminal) echo "Ferramentas de terminal" ;; rede) echo "Ferramentas de rede" ;;
+    dev) echo "Desenvolvimento" ;; digitacao) echo "Doors Digitação" ;;
+    etiqueta) echo "Etiqueta no papel de parede" ;; *) echo "$1" ;;
+  esac
+}
+
+descricao() {
+  case "${1%%:*}" in
+    nvidia) echo "Driver recomendado para a placa de vídeo NVIDIA" ;;
+    fontes-ms) echo "Arial, Times New Roman, Verdana e outras" ;;
+    corporativo) echo "Entrar no domínio, Pasta do scanner e VPN SSTP" ;;
+    onlyoffice) echo "Textos, planilhas e apresentações compatíveis com o Office" ;;
+    anydesk) echo "Acesso remoto AnyDesk" ;;
+    thincast) echo "Área de Trabalho Remota do Windows (RDP) mais completa e fluida" ;;
+    steam) echo "Loja e jogos da Steam, com o Proton para jogos de Windows" ;;
+    epic) echo "Loja e jogos da Epic Games (cliente oficial para Linux, versão prévia)" ;;
+    jogos) echo "GameMode, MangoHud (FPS na tela) e ProtonUp-Qt" ;;
+    terminal) echo "git, curl, htop, tmux, vim, fzf, ripgrep e bat" ;;
+    rede) echo "nmap, tcpdump, traceroute, dig e whois" ;;
+    dev) echo "Python (pip), Node.js e compiladores" ;;
+    digitacao) echo "Curso de digitação com lições e jogos" ;;
+    etiqueta) echo "Nome do computador, IP e patrimônio no canto da tela" ;;
+  esac
+}
+
+tem() {  # tem PACOTE...: 0 se todos estão instalados
+  for p; do
+    dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null | grep -q 'install ok installed' || return 1
+  done
+}
+
+pacotes() {  # pacotes do grupo (os mesmos da tela do instalador)
+  case "${1%%:*}" in
+    terminal) echo git curl htop tmux vim fzf ripgrep bat ;;
+    rede) echo nmap tcpdump traceroute bind9-dnsutils whois ;;
+    dev) echo python3-pip nodejs npm build-essential ;;
+    fontes-ms) echo ttf-mscorefonts-installer ;;
+    corporativo) echo doors-corporativo ;;
+    onlyoffice) echo onlyoffice-desktopeditors ;;
+    anydesk) echo anydesk ;;
+    epic) echo epic-games-launcher ;;
+    digitacao) echo doors-digitacao ;;
+    # no KDE a etiqueta é o widget do Plasma (só o doors-etiqueta); no COSMIC e no Cinnamon quem mostra é o conky
+    etiqueta) if tem cosmic-session || tem cinnamon-session; then echo doors-etiqueta conky-std; else echo doors-etiqueta; fi ;;
+    jogos) echo gamemode mangohud protonup-qt ;;
+  esac
+}
+
+# "terminal:git,htop" só pode pedir pacotes do próprio grupo. Sem isso, o que vem depois dos
+# dois-pontos ia direto para o apt-get, e uma opção do apt (-o...) rodaria comandos como root.
+so_valido() {  # so_valido ID PACOTE...
+  g=" $(pacotes "$1") "; shift
+  for p; do
+    case "$g" in *" $p "*) ;; *) echo "pacote fora do grupo: $p" >&2; return 1 ;; esac
+  done
+}
+
+tem_nvidia() { grep -qs 0x10de /sys/bus/pci/devices/*/vendor; }   # 10de = NVIDIA
+
+instalado() {
+  case "${1%%:*}" in
+    nvidia) dpkg-query -W -f='${Package} ${Status}\n' 'nvidia-driver-*' 2>/dev/null | grep -q 'install ok installed' ;;
+    steam)  tem_flatpak com.valvesoftware.Steam && tem steam-devices ;;
+    thincast) tem_flatpak com.thincast.client ;;
+    jogos)  tem gamemode mangohud && tem_flatpak net.davidotek.pupgui2 ;;
+    *) tem $(pacotes "$1") ;;
+  esac
+}
+
+faltando() {
+  for i in $TODOS; do
+    [ "$i" = nvidia ] && ! tem_nvidia && continue   # sem placa NVIDIA o driver não serve
+    instalado "$i" || echo "$i"
+  done
+}
+
+local_deb() { ls "$LOCAL"/"$1"_*.deb 2>/dev/null | tail -n 1; }
+
+do_doors() {  # pacote do Doors: da cópia guardada no sistema ou do repositório
+  tem "$1" && return 0
+  d=$(local_deb "$1")
+  if [ -n "$d" ] && apt_progresso install -y "$d"; then return 0; fi
+  apt_progresso install -y "$1"
+}
+
+precisa_internet() {
+  for i; do
+    case "${i%%:*}" in
+      digitacao) [ -n "$(local_deb doors-digitacao)" ] || return 0 ;;
+      corporativo) [ -n "$(local_deb doors-corporativo)" ] || return 0 ;;
+      *) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+internet() {
+  for u in https://networkcheck.kde.org http://connectivity-check.ubuntu.com https://www.google.com; do
+    wget -q -T 8 -t 1 -O /dev/null "$u" && return 0
+  done
+  return 1
+}
+
+repo() {  # repo NOME CHAVE-URL IMPRESSAO-DIGITAL LINHAS-DO-SOURCES
+  # A chave só é aceita se for a esperada (impressão digital conferida): se o site for
+  # trocado, o repositório não entra no sistema.
+  t=$(mktemp) || return 1
+  if ! wget -q -T 20 -O "$t" "$2" || ! chave_confere "$t" "$3"; then
+    echo "chave de $1 não confere com a esperada ($3)" >&2; rm -f "$t"; return 1
+  fi
+  install -m 644 "$t" "/usr/share/keyrings/$1.asc"; rm -f "$t"
+  printf '%b' "$4" > "/etc/apt/sources.list.d/$1.sources"
+}
+
+chave_confere() {  # chave_confere ARQUIVO IMPRESSAO-DIGITAL: a chave do arquivo é só a esperada
+  f=$(gpg --show-keys --with-colons "$1" 2>/dev/null | awk -F: '/^pub/ { p = 1 } /^fpr/ && p { print $10; p = 0 }')
+  [ "$f" = "$2" ]
+}
+
+um() {  # instala um opcional; 0 = deu certo
+  id=${1%%:*}; so=""; case "$1" in *:*) so=$(echo "${1#*:}" | tr ',' ' ') ;; esac
+  if [ -n "$so" ]; then (set -f; so_valido "$id" $so) || return 1; fi
+  case "$id" in
+    nvidia)      apt_progresso install -y ubuntu-drivers-common && ubuntu-drivers install ;;
+    fontes-ms)   echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | debconf-set-selections
+                 apt_progresso install -y ttf-mscorefonts-installer ;;
+    corporativo) do_doors doors-corporativo ;;
+    onlyoffice)  repo onlyoffice https://download.onlyoffice.com/GPG-KEY-ONLYOFFICE E09CA29F6E178040EF22B4098320CA65CB2DE8E5 \
+                   'Types: deb\nURIs: https://download.onlyoffice.com/repo/debian\nSuites: squeeze\nComponents: main\nSigned-By: /usr/share/keyrings/onlyoffice.asc\n' \
+                 && apt_progresso update && apt_progresso install -y onlyoffice-desktopeditors ;;
+    anydesk)     repo anydesk https://keys.anydesk.com/repos/DEB-GPG-KEY 06B5EA2FAE208E7CDA9761DCA2FB21D5A8772835 \
+                   'Types: deb\nURIs: http://deb.anydesk.com/\nSuites: all\nComponents: main\nSigned-By: /usr/share/keyrings/anydesk.asc\n' \
+                 && apt_progresso update && apt_progresso install -y anydesk ;;
+    thincast)    flatpak_progresso com.thincast.client ;;   # do Flathub, como a Steam
+    terminal)    apt_progresso install -y ${so:-git curl htop tmux vim fzf ripgrep bat} ;;
+    rede)        apt_progresso install -y ${so:-nmap tcpdump traceroute bind9-dnsutils whois} ;;
+    dev)         apt_progresso install -y ${so:-python3-pip nodejs npm build-essential} ;;
+    digitacao)   do_doors doors-digitacao ;;
+    etiqueta)    apt_progresso install -y --no-install-recommends $(pacotes etiqueta) ;;
+    steam)       apt_progresso install -y steam-devices && flatpak_progresso com.valvesoftware.Steam ;;
+    epic)        d=$(mktemp -d)
+                 baixar_progresso "$EPIC_DEB" "$d/EpicGamesLauncher-x86_64.deb" \
+                   && apt_progresso install -y "$d/EpicGamesLauncher-x86_64.deb"
+                 r=$?; rm -rf "$d"; return $r ;;
+    jogos)       so=${so:-gamemode mangohud protonup-qt}; ok=0
+                 case " $so " in *" gamemode "*) apt_progresso install -y gamemode || ok=1 ;; esac
+                 case " $so " in *" mangohud "*)
+                   apt_progresso install -y mangohud || ok=1   # para jogos fora do Flatpak
+                   flatpak_progresso "org.freedesktop.Platform.VulkanLayer.MangoHud//$(ramo_steam)" || ok=1 ;; esac
+                 case " $so " in *" protonup-qt "*) flatpak_progresso net.davidotek.pupgui2 || ok=1 ;; esac
+                 return $ok ;;
+    *)           echo "opcional desconhecido: $1" >&2; return 1 ;;
+  esac
+}
+
+anotar() { mkdir -p "${PEND%/*}"; touch "$PEND"; for i; do grep -qx "$i" "$PEND" || echo "$i" >> "$PEND"; done; }
+tirar()  { [ -f "$PEND" ] || return 0; for i; do grep -vxF "$i" "$PEND" > "$PEND.novo"; mv "$PEND.novo" "$PEND"; done; }
+
+acao=$1; [ $# -gt 0 ] && shift
+case "$acao" in
+  internet)  internet ;;
+  nome)      nome "$1" ;;
+  descricao) descricao "$1" ;;
+  pendentes) [ -f "$PEND" ] && grep -v '^\s*$' "$PEND" || true ;;
+  faltando)  faltando ;;
+  instalado) instalado "$1" ;;
+  precisa-internet) precisa_internet "$@" ;;
+  guardar)   anotar "$@" ;;
+  remover)   for i; do
+               case "${i%%:*}" in
+                 digitacao)   apt-get purge -y doors-digitacao ;;
+                 corporativo) apt-get purge -y doors-corporativo ;;
+               esac; tirar "$i"
+             done; true ;;
+  instalar)
+    echo "comecou"   # a senha já foi aceita: a barra de progresso pode aparecer
+    if precisa_internet "$@"; then
+      if ! internet; then echo "Sem internet: ficou tudo pendente." >&2; anotar "$@"; exit 2; fi
+      echo "passo:0:$#:Atualizando a lista de programas"
+      apt_progresso update || true
+    fi
+    falhou=0; n=0
+    for i; do
+      n=$((n + 1))
+      echo "passo:$n:$#:$(nome "$i")"
+      echo "=== $(nome "$i") ==="
+      if um "$i"; then tirar "$i"; else anotar "$i"; falhou=1; echo "Falhou: $(nome "$i")" >&2; fi
+    done
+    exit $falhou ;;
+  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

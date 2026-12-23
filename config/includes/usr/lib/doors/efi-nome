@@ -1,0 +1,27 @@
+#!/bin/sh
+# Doors OS: a entrada de boot da placa-mãe passa a se chamar "Doors OS (Mint)". O instalador do Mint
+# grava o GRUB em EFI/ubuntu com a entrada "ubuntu" (o GRUB_DISTRIBUTOR "Ubuntu" precisa continuar: o
+# GRUB assinado procura a configuração nessa pasta).
+# Roda uma vez, no primeiro boot do sistema instalado (doors-efi-nome.service); pode ser rodado de novo
+# à mão: sudo /usr/lib/doors/efi-nome
+set -eu
+MARCA=/var/lib/doors/efi-nome-pronto
+N="Doors OS (Mint)"
+L='\EFI\ubuntu\shimx64.efi'
+feito() { mkdir -p "${MARCA%/*}"; touch "$MARCA"; exit 0; }
+[ -d /sys/firmware/efi/efivars ] || feito          # BIOS: não há o que trocar
+[ -f /boot/efi/EFI/ubuntu/shimx64.efi ] || { echo "sem EFI/ubuntu/shimx64.efi" >&2; exit 1; }
+command -v efibootmgr >/dev/null || { echo "sem efibootmgr" >&2; exit 1; }
+dev=$(findmnt -no SOURCE /boot/efi)
+disco=$(lsblk -no PKNAME "$dev" | head -n1)
+part=$(cat "/sys/class/block/$(basename "$dev")/partition")
+uuid=$(lsblk -no PARTUUID "$dev" | head -n1 | tr 'A-Z' 'a-z')
+[ -n "$disco" ] && [ -n "$part" ] && [ -n "$uuid" ]
+# as atualizações do GRUB não recriam a entrada "ubuntu"
+echo "grub-efi-amd64 grub2/update_nvram boolean false" | debconf-set-selections 2>/dev/null || true
+# só as entradas desta partição e deste arquivo: um Ubuntu em outro disco fica como está
+velhas=$(efibootmgr -v | tr 'A-Z' 'a-z' | grep -F "$uuid" | grep -F '\efi\ubuntu\shimx64.efi' \
+  | sed -n 's/^boot\([0-9a-f]\{4\}\).*/\1/p' || true)
+efibootmgr -q -c -d "/dev/$disco" -p "$part" -L "$N" -l "$L"   # a nova primeiro; só depois saem as velhas
+for num in $velhas; do efibootmgr -q -b "$num" -B || true; done
+feito

@@ -1,0 +1,7 @@
+# Repositório oficial do GitHub CLI (gh). O gh não está no Debian testing e, no Ubuntu,
+# está numa versão antiga; daqui vem a versão atual. Chave: /usr/share/keyrings/githubcli-archive-keyring.gpg
+Types: deb
+URIs: https://cli.github.com/packages
+Suites: stable
+Components: main
+Signed-By: /usr/share/keyrings/githubcli-archive-keyring.gpg

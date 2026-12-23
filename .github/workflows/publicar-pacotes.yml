@@ -1,0 +1,64 @@
+# Gera o doors-release (identificação do sistema e repositório de atualizações), assina e publica
+# no repositório APT do Doors (1tbps/doors-os-apt, https://1tbps.github.io/doors-os-apt/), na pasta do Mint (mint-adrien).
+# Os outros pacotes do Doors (Digitação, tema, etiqueta...) são publicados pelo doors-componentes.
+# Para rodar: aba Actions > Publicar pacotes > Run workflow (dá para fazer pelo celular).
+# Segredos: DOORS_APT_CHAVE (chave gpg de assinatura, cópia de reserva no Bitwarden) e
+# DOORS_APT_DEPLOY_KEY (chave SSH com escrita só no doors-os-apt).
+# Lembrete: as máquinas só atualizam o doors-release se a versão subir (config/doors.env).
+name: Publicar doors-release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-pacotes
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # o script de publicação é o mesmo dos componentes (um só para o repositório APT)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: 1tbps/doors-componentes
+          path: componentes
+
+      - name: Ferramentas
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev gnupg git xz-utils
+
+      - name: Chaves
+        env:
+          CHAVE: ${{ secrets.DOORS_APT_CHAVE }}
+          DEPLOY: ${{ secrets.DOORS_APT_DEPLOY_KEY }}
+        run: |
+          K=$RUNNER_TEMP/doors-chaves; mkdir -m 700 -p "$K/gnupg"; export GNUPGHOME=$K/gnupg
+          printf '%s\n' "$CHAVE" | gpg --batch --quiet --import
+          gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}' > "$K/impressao-digital"
+          gpg --armor --export "$(cat "$K/impressao-digital")" > "$K/doors-archive-keyring.asc"
+          echo "Chave: $(cat "$K/impressao-digital")"
+          mkdir -m 700 -p ~/.ssh
+          printf '%s\n' "$DEPLOY" > ~/.ssh/doors_apt; chmod 600 ~/.ssh/doors_apt
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          echo "DOORS_CHAVES=$K" >> "$GITHUB_ENV"
+          git config --global user.name "Doors OS (Actions)"
+          git config --global user.email "noreply@doors-os.invalid"
+
+      - name: Gerar o doors-release
+        run: scripts/empacotar-release.sh "$RUNNER_TEMP/debs" && ls -lh "$RUNNER_TEMP/debs"
+
+      - name: Publicar
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/doors_apt -o IdentitiesOnly=yes
+          DOORS_APT_GIT: git@github.com:1tbps/doors-os-apt.git
+          DOORS_APT_CLONE: ${{ runner.temp }}/apt
+        run: componentes/scripts/apt-publicar.sh componentes/destinos/mint-27.env "$RUNNER_TEMP/debs" --da-distribuicao
+
+      - name: Apagar as chaves
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/doors-chaves" ~/.ssh/doors_apt

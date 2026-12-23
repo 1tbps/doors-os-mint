@@ -1,0 +1,11 @@
+#!/bin/sh
+# Firewall (UFW) ligado de fábrica: bloqueia conexões de entrada, menos o que o Doors usa.
+# As regras ficam em /usr/lib/doors/firewall (pacote doors-release): assim as máquinas já
+# instaladas recebem as mudanças pelas atualizações.
+set -e
+ufw --force reset >/dev/null
+ufw default deny incoming
+ufw default allow outgoing
+/usr/lib/doors/firewall
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+systemctl enable ufw

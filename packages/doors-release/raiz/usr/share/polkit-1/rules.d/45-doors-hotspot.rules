@@ -1,0 +1,25 @@
+// Doors OS: quem está sentado na máquina (local e ativo, inclusive usuário do domínio) liga o
+// hotspot Wi-Fi e mexe nas próprias conexões sem senha de administrador.
+// Mudar as conexões de todos os usuários (DNS, proxy, VPN de todo mundo) fica só para quem
+// administra o computador (grupos sudo e netdev); os outros recebem o pedido de senha.
+// Não vale para sessões remotas (xrdp, SSH).
+polkit.addRule(function(action, subject) {
+    if (!(subject.local && subject.active)) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var acoes = [
+        "org.freedesktop.NetworkManager.network-control",
+        "org.freedesktop.NetworkManager.enable-disable-wifi",
+        "org.freedesktop.NetworkManager.wifi.share.open",
+        "org.freedesktop.NetworkManager.wifi.share.protected",
+        "org.freedesktop.NetworkManager.settings.modify.own"
+    ];
+    if (acoes.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+    if (action.id == "org.freedesktop.NetworkManager.settings.modify.system" &&
+        (subject.isInGroup("sudo") || subject.isInGroup("netdev"))) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

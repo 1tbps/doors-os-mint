@@ -1,0 +1,5 @@
+#!/bin/sh
+# Serviços ligados de fábrica (a tela de login e a sessão gráfica vêm do hook da edição)
+set -e
+systemctl enable NetworkManager cups bluetooth ufw ssh zramswap systemd-resolved avahi-daemon doors-info-maquina-serie doors-senha-ao-vivo doors-efi-nome 2>/dev/null || true
+systemctl set-default graphical.target

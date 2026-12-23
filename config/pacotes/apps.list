@@ -1,0 +1,34 @@
+# O que o Doors acrescenta ao Linux Mint Cinnamon (o Mint já traz LibreOffice, Thunderbird, Firefox,
+# Timeshift, Flatpak, impressoras e codecs livres)
+google-chrome-stable
+sublime-text
+vlc
+vlc-l10n
+vlc-plugin-samba
+vlc-plugin-access-extra
+fastfetch
+btrfs-progs
+exfatprogs
+zram-tools
+openssh-server
+ipp-usb
+sane-airscan
+efibootmgr
+zenity
+pkexec
+# português do Brasil completo
+language-pack-pt
+language-pack-gnome-pt
+libreoffice-l10n-pt-br
+hunspell-pt-br
+# Doors Digitação
+python3-pyqt6
+python3-pyqt6.qtmultimedia
+fonts-noto-mono
+# tela de inicialização do Doors (módulo two-step)
+plymouth-theme-spinner
+plymouth-label
+fonts-noto-core
+# máquina virtual (testes)
+spice-vdagent
+qemu-guest-agent

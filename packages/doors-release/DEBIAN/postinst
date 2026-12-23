@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+# nome do Doors no /etc/linuxmint/info e no lsb-release (também por gatilho, quando o Mint os atualiza)
+if [ "$1" = configure ] || [ "$1" = triggered ]; then
+  /usr/lib/doors/nome-mint
+fi
+if [ "$1" = configure ]; then
+  # /etc/os-release é um link do base-files para o /usr/lib/os-release; montagens antigas
+  # (até a dev 10) gravavam um arquivo no lugar do link
+  if [ ! -L /etc/os-release ]; then
+    rm -f /etc/os-release
+    ln -s ../usr/lib/os-release /etc/os-release
+  fi
+  # regras do firewall do Doors: aplica de novo só quando mudaram (as do administrador ficam)
+  /usr/lib/doors/firewall --se-mudou >/dev/null 2>&1 || true
+  # regras do polkit do Doors: agora vêm em /usr/share/polkit-1/rules.d (as de antes ficavam no /etc)
+  rm -f /etc/polkit-1/rules.d/45-doors-hotspot.rules
+  # repositório do GitHub CLI: agora vem no github-cli.sources do Doors. Desliga o que tenha sido
+  # posto à mão (o github-cli.list das instruções do GitHub): o mesmo repositório com outra chave no
+  # Signed-By faz o apt update parar com erro
+  for f in /etc/apt/sources.list.d/*.list; do
+    [ -f "$f" ] && grep -q '^[[:space:]]*deb.*cli\.github\.com/packages' "$f" || continue
+    sed -i 's|^\([[:space:]]*deb.*cli\.github\.com/packages.*\)$|# (desligado pelo doors-release: veja github-cli.sources) \1|' "$f"
+  done
+fi
+exit 0

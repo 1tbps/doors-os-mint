@@ -1,0 +1,13 @@
+#!/bin/sh
+# Doors OS: Chrome e Firefox na área de trabalho no primeiro login de cada usuário (local ou do AD).
+# Computador, pasta pessoal e lixeira são ícones do próprio Nemo, ligados no override do Doors.
+marca="${XDG_CONFIG_HOME:-$HOME/.config}/doors/area-de-trabalho-pronta"
+[ -e "$marca" ] && exit 0
+xdg-user-dirs-update 2>/dev/null
+dir=$(xdg-user-dir DESKTOP 2>/dev/null)
+{ [ -n "$dir" ] && [ "$dir" != "$HOME" ]; } || dir="$HOME/Área de trabalho"
+mkdir -p "$dir"
+for app in google-chrome firefox; do
+  [ -f "/usr/share/applications/$app.desktop" ] && cp "/usr/share/applications/$app.desktop" "$dir/" && chmod +x "$dir/$app.desktop"
+done
+mkdir -p "$(dirname "$marca")"; touch "$marca"

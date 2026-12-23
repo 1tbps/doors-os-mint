@@ -1,0 +1,27 @@
+#!/bin/sh
+# Doors OS: acerta o hotspot Wi-Fi criado pelo Plasma (ou por qualquer programa).
+# Sem canal fixo o NetworkManager escolhia o canal 13, e a segurança saía misturada
+# (WPA1/TKIP + WPA2 + WPA3), e com isso muitos celulares nem enxergavam a rede.
+# Quando um hotspot sobe assim, fixa o canal 6 (2,4 GHz) e WPA2 com AES, e religa uma vez.
+# Depois disso as condições abaixo não valem mais e o script não faz nada.
+[ "$2" = up ] || exit 0
+[ -n "$CONNECTION_UUID" ] || exit 0
+u="$CONNECTION_UUID"
+modo=$(nmcli -g 802-11-wireless.mode connection show uuid "$u" 2>/dev/null) || exit 0
+[ "$modo" = ap ] || exit 0
+canal=$(nmcli -g 802-11-wireless.channel connection show uuid "$u")
+proto=$(nmcli -g 802-11-wireless-security.proto connection show uuid "$u")
+seguranca=$(nmcli -g 802-11-wireless-security.key-mgmt connection show uuid "$u")
+mudar=""
+if [ "$canal" = 0 ] || [ -z "$canal" ]; then
+    mudar="$mudar 802-11-wireless.band bg 802-11-wireless.channel 6"
+fi
+if [ "$seguranca" = wpa-psk ] && [ -z "$proto" ]; then
+    mudar="$mudar 802-11-wireless-security.proto rsn 802-11-wireless-security.pairwise ccmp 802-11-wireless-security.group ccmp 802-11-wireless-security.pmf disable"
+fi
+[ -n "$mudar" ] || exit 0
+# shellcheck disable=SC2086
+nmcli connection modify uuid "$u" $mudar || exit 0
+# Religa fora do dispatcher (o NetworkManager espera este script terminar)
+systemd-run --no-block --quiet nmcli connection up uuid "$u" >/dev/null 2>&1 || true
+exit 0

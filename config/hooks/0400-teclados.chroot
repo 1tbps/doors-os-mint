@@ -1,0 +1,20 @@
+#!/bin/sh
+# Teclados de fábrica: ABNT2 e EUA internacional com teclas mortas
+set -e
+cat > /etc/default/keyboard <<'K'
+XKBMODEL="abnt2"
+XKBLAYOUT="br,us"
+XKBVARIANT=",intl"
+XKBOPTIONS="grp:alt_shift_toggle"
+BACKSPACE="guess"
+K
+
+# ' + c = ç (e não ć): arquivo de teclas mortas do Doors para os usuários novos.
+# O /usr/lib/doors/cedilha (autostart) cria o mesmo arquivo para quem já existia no próximo login.
+cp /usr/share/doors/XCompose /etc/skel/.XCompose
+# Os programas novos (Wayland) procuram o arquivo em outras pastas: no COSMIC do Doors Pop o
+# terminal e os apps GTK só deram ç com estas cópias (testado em máquina real, 21/12/2026)
+mkdir -p /etc/skel/.config/gtk-3.0 /etc/skel/.config/gtk-4.0
+cp /usr/share/doors/XCompose /etc/skel/.config/XCompose
+cp /usr/share/doors/XCompose /etc/skel/.config/gtk-3.0/Compose
+cp /usr/share/doors/XCompose /etc/skel/.config/gtk-4.0/Compose

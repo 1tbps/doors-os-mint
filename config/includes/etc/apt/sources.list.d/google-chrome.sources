@@ -1,0 +1,7 @@
+# Google Chrome (.deb oficial do Google). A chave é baixada no build (hook 0500-navegadores).
+Types: deb
+URIs: https://dl.google.com/linux/chrome/deb/
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/google-chrome.gpg
