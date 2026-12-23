@@ -58,6 +58,9 @@ trocar("main.py", [
      "        if doors_instalador.IDIOMA_DO_DOORS in self.locale_names:\n"
      '            best = (doors_instalador.IDIOMA_DO_DOORS.split("_")[0], doors_instalador.IDIOMA_DO_DOORS)\n\n'
      "        # Sort by language\n", 1),
+    # a tradução do Mint junta as palavras: "todos os dados em/dev/vda"
+    ('_("This will delete all the data on %s. Are you sure?") % self.setup.diskname',
+     '_("This will delete all the data on %s. Are you sure?").replace(" em%s", " em %s") % self.setup.diskname', 1),
     # teclado: sem a tela, em português do Brasil
     ("            elif (sel == self.PAGE_TIMEZONE):\n",
      "            elif (sel == self.PAGE_TIMEZONE and self.setup.language == doors_instalador.IDIOMA_DO_DOORS):\n"
